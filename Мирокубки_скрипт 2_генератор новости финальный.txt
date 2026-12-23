@@ -1,0 +1,498 @@
+
+(() => {
+
+    // =====================================================
+    // КОНФИГУРАТОР
+    // =====================================================
+
+    const CONFIG = {
+        generateCups: true,       // Генерация обзора мирокубков
+        generateRankings: true    // Генерация таблиц коэффициентов
+    };
+
+    // =====================================================
+    // ИСХОДНЫЕ ДАННЫЕ
+    // =====================================================
+
+    const newsData = window.CUBA_NEWS_DATA;
+
+    if (!newsData) {
+        console.error("Не найдены данные CUBA_NEWS_DATA. Сначала запусти парсер.");
+        return;
+    }
+
+    const data = newsData.cups;
+    const matches = newsData.selected;
+    const groups = data?.groups;
+
+    const rankings = newsData.rankings;
+    const status = newsData.status;
+
+    if (CONFIG.generateCups && (!data || !matches?.length || !groups?.length)) {
+        console.error("Не найдены исходные данные мирокубков.");
+        return;
+    }
+
+    if (CONFIG.generateRankings) {
+        if (
+            !rankings?.countries?.length ||
+            !rankings?.clubs?.length ||
+            !status?.teams
+        ) {
+            console.error("Не найдены данные рейтингов стран, клубов или статусов.");
+            return;
+        }
+
+        if (rankings.countries.length !== 10) {
+            console.error("В рейтинге стран должно быть ровно 10 записей.");
+            return;
+        }
+
+        if (!rankings.cubaCountry) {
+            console.error("Не найдена запись Кубы в рейтинге стран.");
+            return;
+        }
+    }
+
+    // =====================================================
+    // СПИСОК КУБИНСКИХ КЛУБОВ
+    // =====================================================
+
+    const CUBA_IDS = new Set([
+        "18590", // Артемиса
+        "18639", // Баракоа
+        "8155",  // Лас-Тунас
+        "8967",  // Испано Америка
+        "8143",  // Ла-Гавана
+        "10927", // Виньялес
+        "8160"   // Пинар-дель-Рио
+    ]);
+
+    const TOURNAMENTS = {
+        "ЛЧ": {
+            title: "⭐ ЛИГА ЧЕМПИОНОВ ⭐"
+        },
+        "КСЦА": {
+            title: "🏆 КУБОК СЕВЕРНОЙ И ЦЕНТРАЛЬНОЙ АМЕРИКИ 🏆"
+        }
+    };
+
+    // =====================================================
+    // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+    // =====================================================
+
+    const esc = value => String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/\[/g, "&#91;")
+        .replace(/\]/g, "&#93;");
+
+    const isCuban = id => CUBA_IDS.has(String(id));
+
+    // Форматирование рейтинга клуба:
+    // два знака после запятой, десятичный разделитель — запятая.
+    function formatClubPoints(value) {
+        const number = Number(value);
+
+        if (!Number.isFinite(number)) {
+            return esc(value);
+        }
+
+        return number.toFixed(2).replace(".", ",");
+    }
+
+    function teamName(name, id, mode = "match") {
+        const displayName = mode === "match" && isCuban(id)
+            ? String(name ?? "").replace(/\s*\(Куба\)\s*$/i, "")
+            : String(name ?? "");
+
+        const safeName = esc(displayName);
+
+        if (!isCuban(id)) {
+            return mode === "table"
+                ? `[color=#000000]${safeName}[/color]`
+                : safeName;
+        }
+
+        return mode === "table"
+            ? `[color=#0080BF][b]${safeName}[/b][/color]`
+            : `[color=#0040FF][b]${safeName}[/b][/color]`;
+    }
+
+    function scoreLink(match) {
+        const score = esc(String(match.score).replace(":", "-"));
+        const url = `https://www.virtualsoccer.ru/viewmatch.php?day=${match.day}&match_id=${match.matchId}`;
+
+        return `[url=${url} target=_blank][color=#00BF00][b]${score}[/b][/color][/url]`;
+    }
+
+    function renderMatch(match) {
+        return `${teamName(match.home, match.homeId)} — ${teamName(match.away, match.awayId)} ${scoreLink(match)}`;
+    }
+
+    // =====================================================
+    // ТАБЛИЦЫ ГРУПП
+    // =====================================================
+
+    function renderGroupTable(group) {
+        const rows = group.teams.map(team => {
+            const cuban = isCuban(team.teamId);
+            const color = cuban ? "#0080BF" : "#000000";
+
+            const position = esc(team.position);
+            const name = esc(team.team);
+            const played = esc(team.played);
+            const points = esc(team.points);
+
+            const style = cuban
+                ? `[color=${color}][b]`
+                : `[color=${color}]`;
+
+            const close = cuban ? "[/b][/color]" : "[/color]";
+
+            return `[tr]
+[td bgcolor=#ffffff align=center]${style}${position}${close}[/td]
+[td bgcolor=#ffffff]${style}${name}${close}[/td]
+[td bgcolor=#ffffff align=center]${style}${played}${close}[/td]
+[td bgcolor=#ffffff align=center]${style}${points}${close}[/td]
+[/tr]`;
+        }).join("\n");
+
+        return `[table width=100% border=0]
+[tr]
+[td bgcolor=#003366 align=center][color=#FFFFFF][b]№[/b][/color][/td]
+[td bgcolor=#003366][color=#FFFFFF][b]${esc(group.group)}[/b][/color][/td]
+[td bgcolor=#003366 align=center][color=#FFFFFF][b]И[/b][/color][/td]
+[td bgcolor=#003366 align=center][color=#FFFFFF][b]О[/b][/color][/td]
+[/tr]
+${rows}
+[/table]`;
+    }
+
+    // =====================================================
+    // ГРУППОВОЙ ЭТАП
+    // =====================================================
+
+    function renderGroupStage(tournamentMatches, tournamentGroups) {
+        const leftBlocks = [];
+
+        for (const cubaId of CUBA_IDS) {
+            const teamMatches = tournamentMatches
+                .filter(match =>
+                    String(match.homeId) === cubaId ||
+                    String(match.awayId) === cubaId
+                )
+                .sort((a, b) => Number(a.day) - Number(b.day));
+
+            if (!teamMatches.length) continue;
+
+            leftBlocks.push(
+                teamMatches.map(renderMatch).join("\n\n")
+            );
+        }
+
+        const left = leftBlocks.join("\n\n");
+
+        const right = tournamentGroups.map(group => {
+            return `[tr][td width=100%]
+${renderGroupTable(group)}
+[/td][/tr]`;
+        }).join("\n");
+
+        return `[tr]
+[td width=50% align=left valign=top][color=#000000]
+${left}
+[/color][/td]
+[td width=50% valign=top]
+[table width=100% border=0]
+${right}
+[/table]
+[/td]
+[/tr]`;
+    }
+
+    // =====================================================
+    // ПЛЕЙ-ОФФ
+    // =====================================================
+
+    function renderKnockout(tournamentMatches) {
+        const uniqueMatches = [
+            ...new Map(
+                tournamentMatches.map(match => [
+                    String(match.matchId),
+                    match
+                ])
+            ).values()
+        ];
+
+        const lines = uniqueMatches
+            .sort((a, b) => {
+                const dayDiff = Number(a.day) - Number(b.day);
+
+                if (dayDiff !== 0) return dayDiff;
+
+                return Number(a.matchId) - Number(b.matchId);
+            })
+            .map(renderMatch)
+            .join("\n\n");
+
+        return `[tr]
+[td colspan=2 align=left valign=top][color=#000000]
+${lines}
+[/color][/td]
+[/tr]`;
+    }
+
+    // =====================================================
+    // ФОРМИРОВАНИЕ БЛОКА ТУРНИРА
+    // =====================================================
+
+    function renderTournament(type) {
+        const config = TOURNAMENTS[type];
+
+        if (!config) return "";
+
+        const tournamentMatches = matches.filter(
+            m => m.tournamentType === type || m.tournament === type
+        );
+
+        if (!tournamentMatches.length) return "";
+
+        const tournamentGroups = groups.filter(
+            g => g.tournamentType === type || g.tournament === type
+        );
+
+        const hasGroupMatches = tournamentMatches.some(
+            m => m.stage === "Групповой этап"
+        );
+
+        let body = "";
+
+        if (hasGroupMatches) {
+            const groupMatches = tournamentMatches.filter(
+                m => m.stage === "Групповой этап"
+            );
+
+            const relevantGroups = tournamentGroups.filter(group =>
+                group.teams.some(team => isCuban(team.teamId))
+            );
+
+            body += renderGroupStage(
+                groupMatches,
+                relevantGroups
+            );
+        } else {
+            body += renderKnockout(tournamentMatches);
+        }
+
+        return `[table width=100% border=0]
+[tr]
+[td colspan=2 align=center bgcolor=#0B1A33][color=#FFFFFF][b]${config.title}[/b][/color][/td]
+[/tr]
+${body}
+[/table]`;
+    }
+
+    // =====================================================
+    // РЕЙТИНГ СТРАН
+    // =====================================================
+
+    function renderCountryRankings() {
+        const countries = rankings.countries;
+        const currentSeason = String(rankings.countryCurrentSeason);
+
+        const seasons = Object.keys(countries[0].seasons)
+            .sort((a, b) => Number(a) - Number(b));
+
+        if (!seasons.includes(currentSeason)) {
+            throw new Error(
+                "Текущий сезон отсутствует в данных рейтинга стран."
+            );
+        }
+
+        // Красным выделяется самый старый сезон.
+        const oldestSeason = seasons[0];
+
+        const countryRows = countries.map(country => {
+            const isCuba = country.name === "Куба";
+
+            const position = esc(country.place);
+            const name = esc(country.name);
+
+            const placeNumber = Number(
+                String(country.place).replace(".", "")
+            );
+
+            const bg = placeNumber <= 4
+                ? "#ccffcc"
+                : placeNumber <= 6
+                    ? "#e6ffcc"
+                    : "#ffffff";
+
+            const style = isCuba
+                ? "[b][color=blue]"
+                : "";
+
+            const close = isCuba
+                ? "[/color][/b]"
+                : "";
+
+            const cells = seasons.map(season => {
+                const value = country.seasons[season] ?? "-";
+
+                let content = esc(value);
+
+                if (season === oldestSeason) {
+                    content = isCuba
+                        ? `[b][color=red]${content}[/color][/b]`
+                        : `[color=red]${content}[/color]`;
+                } else if (isCuba) {
+                    content = `[b][color=blue]${content}[/color][/b]`;
+                }
+
+                return `[td bgcolor=${bg}]${content}[/td]`;
+            }).join("");
+
+            const quota = esc(
+                country.nextSeasonQuota?.championship ?? "-"
+            );
+
+            const k1 = esc(country.k1Remaining ?? "-");
+            const k2 = esc(country.k2Remaining ?? "-");
+
+            return `[tr]
+[td bgcolor=${bg}]${style}${position}${close}[/td]
+[td bgcolor=${bg}]${style}${name}${close}[/td]
+${cells}
+[td bgcolor=${bg}]${style}${esc(country.total)}${close}[/td]
+[td bgcolor=${bg}]${style}${quota}${close}[/td]
+[td bgcolor=${bg}]${style}${k1}${close}[/td]
+[td bgcolor=${bg}]${style}${k2}${close}[/td]
+[/tr]`;
+        }).join("\n");
+
+        const headers = seasons
+            .map(season => `[th]${esc(season)}[/th]`)
+            .join("");
+
+        return `[table border=1 cellspacing=0 cellpadding=4 width=100%]
+[tr]
+[th]№[/th]
+[th]Страна[/th]
+${headers}
+[th]Итого[/th]
+[th]Квота-${Number(currentSeason) + 1}[/th]
+[th]ЛЧ[/th]
+[th]КСЦА[/th]
+[/tr]
+${countryRows}
+[/table]`;
+    }
+
+    // =====================================================
+    // РЕЙТИНГ КЛУБОВ КУБЫ
+    // =====================================================
+
+    function renderClubRankings() {
+        // Оставляем только клубы, участвовавшие в мирокубках.
+        // Сортируем по числовому значению очков по убыванию.
+        // Статус вылета на сортировку не влияет.
+
+        const clubs = rankings.clubs
+            .filter(club =>
+                status.teams.some(
+                    team => team.teamId === String(club.teamId)
+                )
+            )
+            .sort((a, b) => Number(b.points) - Number(a.points));
+
+        const seasonFinished = status.cubaSeasonFinished === true;
+
+        const clubRows = clubs.map(club => {
+            const eliminated = club.eliminated === true && !seasonFinished;
+
+            const name = esc(club.team);
+            const points = formatClubPoints(club.points);
+
+            const displayName = eliminated
+                ? `[s]${name}[/s]`
+                : name;
+
+            return `${displayName} ${points}`;
+        });
+
+        return `[table border=1 cellspacing=0 cellpadding=6 width=100%]
+[tr][td][color=000000][i]
+${clubRows.join("\n")}
+[/i][/color][/td][/tr]
+[/table]`;
+    }
+
+    // =====================================================
+    // ОБЩИЙ БЛОК ТЕКУЩИХ ИТОГОВ
+    // =====================================================
+
+    function renderRankingsBlock() {
+        return `[color=000000][b]ТЕКУЩИЕ ИТОГИ[/b]
+Авторский текст
+[table width=100%]
+[tr]
+[td width=70% valign=top]
+${renderCountryRankings()}
+[/td]
+[td width=30% valign=top]
+${renderClubRankings()}
+[/td]
+[/tr]
+[/table]`;
+    }
+
+    // =====================================================
+    // ФИНАЛЬНЫЙ BBCode
+    // =====================================================
+
+    const output = [];
+
+    if (CONFIG.generateCups) {
+        output.push(
+            "[color=#0000bF][b]КУБА В МИРОКУБКАХ[/b][/color]",
+            renderTournament("ЛЧ"),
+            renderTournament("КСЦА")
+        );
+    }
+
+    if (CONFIG.generateRankings) {
+        output.push(renderRankingsBlock());
+    }
+
+    const finalOutput = output
+        .filter(Boolean)
+        .join("\n\n");
+
+    window.CUBA_CUPS_BBCODE = finalOutput;
+
+    console.log("=== CUBA NEWS BBCODE ===");
+    console.log(finalOutput);
+
+    console.log("\nОбзор мирокубков:",
+        CONFIG.generateCups ? "ВКЛ" : "ВЫКЛ"
+    );
+
+    console.log("Таблицы коэффициентов:",
+        CONFIG.generateRankings ? "ВКЛ" : "ВЫКЛ"
+    );
+
+    console.log("Матчей в выборке:", matches?.length ?? 0);
+    console.log("Групповых таблиц:", groups?.length ?? 0);
+    console.log("Длина BBCode:", finalOutput.length);
+
+    try {
+        copy(finalOutput);
+        console.log("BBCode скопирован в буфер обмена.");
+    } catch (error) {
+        console.warn(
+            "Автоматическое копирование не удалось. " +
+            "Используй copy(window.CUBA_CUPS_BBCODE)."
+        );
+    }
+
+})();

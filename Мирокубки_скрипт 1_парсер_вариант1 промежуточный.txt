@@ -1,0 +1,1291 @@
+
+(async () => {
+    console.log("=== CUBA: COMPLETE NEWS DATA PARSER ===");
+
+    // =====================================================
+    // 1. НАСТРОЙКИ
+    // =====================================================
+
+    const tournaments = [
+        { type: "ЛЧ", id: 129162 },
+        { type: "КСЦА", id: 129163 }
+    ];
+
+    const CUBA_IDS = new Set([
+        "18590", // Артемиса
+        "18639", // Баракоа
+        "8155",  // Лас-Тунас
+        "8967",  // Испано Америка
+        "8143",  // Ла-Гавана
+        "10927", // Виньялес
+        "8160"   // Пинар-дель-Рио
+    ]);
+
+    const COUNTRY_URL =
+        "/statistics.php?act=8&continent=4&nat_id=80&season=79&type=1";
+
+    const CLUBS_URL =
+        "/statistics.php?act=6&continent=4&country=80&type=1";
+
+    // true — все сыгранные матчи стадии
+    // false — стадию не включать
+    // [1, 2, 3] — указанные туры группового этапа
+
+    const settings = {
+        "ЛЧ": {
+            "Групповой этап": [],
+            "1/8 финала": true,
+            "1/4 финала": false,
+            "1/2 финала": false,
+            "Финал": false
+        },
+        "КСЦА": {
+            "1-й отборочный раунд": false,
+            "2-й отборочный раунд": false,
+            "Стыковой раунд": false,
+            "Групповой этап": [],
+            "1/16 финала": false,
+            "1/8 финала": true,
+            "1/4 финала": false,
+            "1/2 финала": false,
+            "Финал": false
+        }
+    };
+
+    const stageOrder = {
+        "ЛЧ": [
+            "Групповой этап",
+            "1/8 финала",
+            "1/4 финала",
+            "1/2 финала",
+            "Финал"
+        ],
+        "КСЦА": [
+            "1-й отборочный раунд",
+            "2-й отборочный раунд",
+            "Стыковой раунд",
+            "Групповой этап",
+            "1/16 финала",
+            "1/8 финала",
+            "1/4 финала",
+            "1/2 финала",
+            "Финал"
+        ]
+    };
+
+    // =====================================================
+    // 2. ПОДГОТОВКА
+    // =====================================================
+
+    const data = {
+        matches: [],
+        groups: [],
+        bracketParticipants: []
+    };
+
+    window.CUBA_CUPS_DATA = data;
+    window.CUBA_CUPS_SELECTED = [];
+    window.CUBA_CUPS_STATUS = null;
+    window.CUBA_CUPS_PARSER_READY = false;
+    window.CUBA_RANKINGS_DATA = null;
+    window.CUBA_NEWS_DATA = null;
+
+    function getParam(url, name) {
+        return new URL(url, location.origin)
+            .searchParams.get(name);
+    }
+
+    async function fetchDocument(url) {
+        const response = await fetch(url, {
+            credentials: "same-origin"
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${url}`);
+        }
+
+        const html = await response.text();
+
+        return new DOMParser().parseFromString(
+            html,
+            "text/html"
+        );
+    }
+
+    function cellText(row, index) {
+        return row?.querySelectorAll("td, th")[index]
+            ?.textContent.trim() ?? "";
+    }
+
+    function parsePoints(value) {
+        const normalized = String(value || "")
+            .trim()
+            .replace(",", ".");
+
+        if (!normalized || normalized === "-") {
+            return 0;
+        }
+
+        const result = Number(normalized);
+
+        if (!Number.isFinite(result)) {
+            throw new Error(`Некорректное значение очков: "${value}"`);
+        }
+
+        return result;
+    }
+
+    // =====================================================
+    // 3. ГРУППОВОЙ ЭТАП: ИЗВЛЕЧЕНИЕ МАТЧЕЙ
+    // =====================================================
+
+    function parseGroupMatch(segment, tournament, day, group) {
+        const temp = document.createElement("div");
+
+        temp.append(
+            ...segment.map(node => node.cloneNode(true))
+        );
+
+        const teams = [
+            ...temp.querySelectorAll('a[href*="roster.php"]')
+        ];
+
+        const scoreLink = [
+            ...temp.querySelectorAll("a.mnu")
+        ].find(a => /^\d+:\d+$/.test(a.textContent.trim()));
+
+        if (teams.length < 2 || !scoreLink) {
+            return null;
+        }
+
+        const homeId = getParam(teams[0].href, "num");
+        const awayId = getParam(teams[1].href, "num");
+
+        if (
+            !CUBA_IDS.has(homeId) &&
+            !CUBA_IDS.has(awayId)
+        ) {
+            return null;
+        }
+
+        const matchId = getParam(scoreLink.href, "match_id");
+        const matchDay = getParam(scoreLink.href, "day");
+
+        return {
+            tournament: tournament.type,
+            tournamentType: tournament.type,
+            stage: "Групповой этап",
+            group,
+            round: day,
+            day: Number(matchDay || day),
+            matchId: Number(matchId),
+            url: scoreLink.href,
+            source: "group",
+            home: teams[0].textContent.trim(),
+            homeId,
+            away: teams[1].textContent.trim(),
+            awayId,
+            score: scoreLink.textContent.trim()
+        };
+    }
+
+    // =====================================================
+    // 4. ГРУППОВОЙ ЭТАП: ИЗВЛЕЧЕНИЕ ТАБЛИЦ
+    // =====================================================
+
+    function parseGroupTable(table, tournament) {
+        const title = table.previousElementSibling
+            ?.previousElementSibling
+            ?.textContent.trim();
+
+        if (!/^Группа [A-L]$/.test(title || "")) {
+            return null;
+        }
+
+        const rows = [
+            ...table.querySelectorAll("tr")
+        ].slice(1);
+
+        const teams = rows.map(row => {
+            const cells = [...row.querySelectorAll("td")];
+
+            const link = cells[2]?.querySelector(
+                'a[href*="roster.php"]'
+            );
+
+            if (!link) return null;
+
+            return {
+                position: cells[0]?.textContent.trim(),
+                team: link.textContent.trim(),
+                teamId: getParam(link.href, "num"),
+                rating: cells[3]?.textContent.trim(),
+                vs: cells[4]?.textContent.trim(),
+                played: cells[5]?.textContent.trim(),
+                wins: cells[6]?.textContent.trim(),
+                draws: cells[7]?.textContent.trim(),
+                losses: cells[8]?.textContent.trim(),
+                goalsFor: cells[9]?.textContent.trim(),
+                goalsAgainst: cells[11]?.textContent.trim(),
+                goalDifference: cells[12]?.textContent.trim(),
+                points: cells[13]?.textContent.trim()
+            };
+        }).filter(Boolean);
+
+        if (!teams.some(team => CUBA_IDS.has(team.teamId))) {
+            return null;
+        }
+
+        return {
+            tournament: tournament.type,
+            tournamentType: tournament.type,
+            group: title,
+            teams
+        };
+    }
+
+    // =====================================================
+    // 5. ЗАГРУЗКА ГРУППОВОГО ЭТАПА
+    // =====================================================
+
+    for (const tournament of tournaments) {
+        console.log("\nЗагружаем групповой этап:", tournament.type);
+
+        for (let day = 1; day <= 6; day++) {
+            const url =
+                `/confederation_cup.php?num=${tournament.id}&page=2&day=${day}`;
+
+            const doc = await fetchDocument(url);
+
+            const tables = [
+                ...doc.querySelectorAll("table.tbl")
+            ];
+
+            for (const table of tables) {
+                const title = table.previousElementSibling
+                    ?.previousElementSibling
+                    ?.textContent.trim();
+
+                if (!/^Группа [A-L]$/.test(title || "")) {
+                    continue;
+                }
+
+                const paragraph = table.previousElementSibling;
+
+                if (!paragraph || paragraph.tagName !== "P") {
+                    continue;
+                }
+
+                const segments = [];
+                let current = [];
+
+                for (const node of paragraph.childNodes) {
+                    if (node.nodeName === "BR") {
+                        if (current.length) {
+                            segments.push(current);
+                        }
+                        current = [];
+                    } else {
+                        current.push(node);
+                    }
+                }
+
+                if (current.length) {
+                    segments.push(current);
+                }
+
+                for (const segment of segments) {
+                    const match = parseGroupMatch(
+                        segment,
+                        tournament,
+                        day,
+                        title
+                    );
+
+                    if (match) {
+                        data.matches.push(match);
+                    }
+                }
+
+                if (day === 6) {
+                    const group = parseGroupTable(
+                        table,
+                        tournament
+                    );
+
+                    if (group) {
+                        data.groups.push(group);
+                    }
+                }
+            }
+
+            console.log(
+                `${tournament.type}: групповой тур ${day} обработан`
+            );
+        }
+    }
+
+    // =====================================================
+    // 6. КАРТА СТАДИЙ ОТБОРА И ПЛЕЙ-ОФФ
+    // =====================================================
+
+    const stageMap = {
+        "ЛЧ-3-0": "1/8 финала",
+        "ЛЧ-4-0": "1/4 финала",
+        "ЛЧ-4-1": "1/2 финала",
+        "ЛЧ-4-2": "Финал",
+
+        "КСЦА-1-0": "1-й отборочный раунд",
+        "КСЦА-1-1": "2-й отборочный раунд",
+        "КСЦА-1-2": "Стыковой раунд",
+
+        "КСЦА-3-0": "1/16 финала",
+        "КСЦА-3-1": "1/8 финала",
+
+        "КСЦА-4-0": "1/4 финала",
+        "КСЦА-4-1": "1/2 финала",
+        "КСЦА-4-2": "Финал"
+    };
+
+    // =====================================================
+    // 7. ЗАГРУЗКА СЕТОК
+    // =====================================================
+
+    const foundKnockout = [];
+
+    for (const tournament of tournaments) {
+        const pages = tournament.type === "ЛЧ"
+            ? [3, 4]
+            : [1, 3, 4];
+
+        for (const page of pages) {
+            const url =
+                `/confederation_cup.php?num=${tournament.id}&page=${page}`;
+
+            const doc = await fetchDocument(url);
+
+            const columns = [
+                ...doc.querySelectorAll(".cup-bracket-column")
+            ];
+
+            for (let col = 0; col < columns.length; col++) {
+                const stage = stageMap[
+                    `${tournament.type}-${page}-${col}`
+                ];
+
+                if (!stage) continue;
+
+                const pairs = [
+                    ...columns[col].querySelectorAll("table.cup-match")
+                ];
+
+                for (const pair of pairs) {
+                    const teams = [
+                        ...pair.querySelectorAll('a[href*="roster.php"]')
+                    ].map(a => ({
+                        name: a.textContent.trim(),
+                        id: getParam(a.href, "num")
+                    }));
+
+                    if (teams.length < 2) continue;
+
+                    if (!teams.some(team => CUBA_IDS.has(team.id))) {
+                        continue;
+                    }
+
+                    data.bracketParticipants.push({
+                        tournament: tournament.type,
+                        stage,
+                        teams
+                    });
+
+                    const matchLinks = [
+                        ...new Map(
+                            [
+                                ...pair.querySelectorAll(
+                                    'a[href*="viewmatch.php"]'
+                                )
+                            ].map(a => [a.href, a])
+                        ).values()
+                    ];
+
+                    for (const link of matchLinks) {
+                        const matchId = getParam(link.href, "match_id");
+                        const day = getParam(link.href, "day");
+
+                        if (!matchId) continue;
+
+                        foundKnockout.push({
+                            tournament: tournament.type,
+                            tournamentType: tournament.type,
+                            stage,
+                            day: Number(day),
+                            matchId: Number(matchId),
+                            url: link.href,
+                            source: "knockout",
+                            bracketTeams: teams,
+                            score: ""
+                        });
+                    }
+                }
+            }
+
+            console.log(
+                `${tournament.type}: сетка page=${page} обработана`
+            );
+        }
+    }
+
+    // Удаляем дубли участников сеток.
+
+    const uniqueBracketEntries = new Map();
+
+    for (const entry of data.bracketParticipants) {
+        const key = [
+            entry.tournament,
+            entry.stage,
+            ...entry.teams.map(team => team.id).sort()
+        ].join("|");
+
+        uniqueBracketEntries.set(key, entry);
+    }
+
+    data.bracketParticipants = [
+        ...uniqueBracketEntries.values()
+    ];
+
+    // Добавляем матчи сеток без дубликатов.
+
+    const existingIds = new Set(
+        data.matches.map(m => String(m.matchId))
+    );
+
+    let addedKnockout = 0;
+
+    for (const match of foundKnockout) {
+        if (existingIds.has(String(match.matchId))) {
+            continue;
+        }
+
+        data.matches.push(match);
+        existingIds.add(String(match.matchId));
+        addedKnockout++;
+    }
+
+    // =====================================================
+    // 8. ЗАГРУЗКА РЕЗУЛЬТАТОВ ПЛЕЙ-ОФФ
+    // =====================================================
+
+    const knockoutMatches = data.matches.filter(
+        m => m.source === "knockout"
+    );
+
+    let detailSuccess = 0;
+    let detailErrors = 0;
+
+    for (const match of knockoutMatches) {
+        try {
+            const doc = await fetchDocument(match.url);
+
+            const header = doc.querySelector(
+                "table.tobl td.txtw"
+            );
+
+            if (!header) {
+                throw new Error("Не найден заголовок матча");
+            }
+
+            const teams = [
+                ...header.querySelectorAll('a[href*="roster.php"]')
+            ];
+
+            if (teams.length < 2) {
+                throw new Error("Не найдены ссылки на обе команды");
+            }
+
+            const text = header.innerText.replace(/\s+/g, " ");
+            const scoreMatch = text.match(/(\d+:\d+)/);
+
+            match.home = teams[0].textContent.trim();
+            match.homeId = getParam(teams[0].href, "num");
+            match.away = teams[1].textContent.trim();
+            match.awayId = getParam(teams[1].href, "num");
+            match.score = scoreMatch ? scoreMatch[1] : "";
+
+            detailSuccess++;
+
+        } catch (error) {
+            detailErrors++;
+
+            console.error(
+                `Ошибка матча ${match.matchId}:`,
+                error.message
+            );
+        }
+    }
+
+    // =====================================================
+    // 9. УДАЛЕНИЕ ДУБЛИКАТОВ ИЗ РЕЕСТРА
+    // =====================================================
+
+    const uniqueMatches = new Map();
+
+    for (const match of data.matches) {
+        uniqueMatches.set(String(match.matchId), match);
+    }
+
+    data.matches = [...uniqueMatches.values()];
+
+    // =====================================================
+    // 10. ФОРМИРОВАНИЕ ВЫБОРКИ ДЛЯ НОВОСТИ
+    // =====================================================
+
+    const selected = data.matches.filter(match => {
+        const tournamentSettings =
+            settings[match.tournamentType];
+
+        if (!tournamentSettings) return false;
+
+        const stageSetting =
+            tournamentSettings[match.stage];
+
+        if (stageSetting === false || stageSetting == null) {
+            return false;
+        }
+
+        if (!match.score) return false;
+
+        if (stageSetting === true) {
+            return true;
+        }
+
+        if (
+            match.stage === "Групповой этап" &&
+            Array.isArray(stageSetting)
+        ) {
+            return stageSetting.includes(Number(match.round));
+        }
+
+        return false;
+    });
+
+    window.CUBA_CUPS_SELECTED = selected;
+
+    // =====================================================
+    // 11. ОПРЕДЕЛЕНИЕ ПРОДОЛЖЕНИЯ МИРОКУБКОВ
+    // =====================================================
+
+    function getLatestConfiguredStage(tournamentType) {
+        const order = stageOrder[tournamentType];
+        const tournamentSettings = settings[tournamentType];
+
+        let latest = null;
+
+        for (let i = 0; i < order.length; i++) {
+            const stage = order[i];
+            const value = tournamentSettings[stage];
+
+            const enabled =
+                value === true ||
+                (Array.isArray(value) && value.length > 0);
+
+            if (enabled) {
+                latest = {
+                    stage,
+                    index: i,
+                    setting: value
+                };
+            }
+        }
+
+        return latest;
+    }
+
+    function isInBracketStage(teamId, tournamentType, stage) {
+        return data.bracketParticipants.some(entry =>
+            entry.tournament === tournamentType &&
+            entry.stage === stage &&
+            entry.teams.some(team => team.id === teamId)
+        );
+    }
+
+    function isInGroupStage(teamId, tournamentType) {
+        return data.groups.some(group =>
+            group.tournamentType === tournamentType &&
+            group.teams.some(team => team.teamId === teamId)
+        );
+    }
+
+    function getTeamStageIndex(teamId, tournamentType) {
+        const order = stageOrder[tournamentType];
+
+        let highest = -1;
+
+        if (isInGroupStage(teamId, tournamentType)) {
+            highest = order.indexOf("Групповой этап");
+        }
+
+        for (const entry of data.bracketParticipants) {
+            if (entry.tournament !== tournamentType) continue;
+
+            if (!entry.teams.some(team => team.id === teamId)) {
+                continue;
+            }
+
+            const index = order.indexOf(entry.stage);
+
+            if (index > highest) {
+                highest = index;
+            }
+        }
+
+        return highest;
+    }
+
+    function evaluateTournament(teamId, tournamentType) {
+        const latest = getLatestConfiguredStage(tournamentType);
+
+        if (!latest) {
+            return false;
+        }
+
+        const order = stageOrder[tournamentType];
+        const currentIndex = getTeamStageIndex(
+            teamId,
+            tournamentType
+        );
+
+        if (currentIndex < 0) {
+            return false;
+        }
+
+        if (
+            latest.stage === "Групповой этап" &&
+            Array.isArray(latest.setting) &&
+            !latest.setting.includes(6)
+        ) {
+            return isInGroupStage(teamId, tournamentType);
+        }
+
+        if (currentIndex > latest.index) {
+            return true;
+        }
+
+        if (currentIndex < latest.index) {
+            return false;
+        }
+
+        if (latest.stage === "Финал") {
+            return false;
+        }
+
+        const nextStage = order[latest.index + 1];
+
+        if (!nextStage) {
+            return false;
+        }
+
+        return isInBracketStage(
+            teamId,
+            tournamentType,
+            nextStage
+        );
+    }
+
+    const participants = new Map();
+
+    function registerParticipant(team, tournamentType) {
+        if (!team || !CUBA_IDS.has(String(team.id || team.teamId))) {
+            return;
+        }
+
+        const id = String(team.id || team.teamId);
+
+        if (!participants.has(id)) {
+            participants.set(id, {
+                teamId: id,
+                team: team.name || team.team,
+                tournaments: new Set()
+            });
+        }
+
+        const entry = participants.get(id);
+
+        if (!entry.team && (team.name || team.team)) {
+            entry.team = team.name || team.team;
+        }
+
+        entry.tournaments.add(tournamentType);
+    }
+
+    for (const group of data.groups) {
+        for (const team of group.teams) {
+            registerParticipant(team, group.tournamentType);
+        }
+    }
+
+    for (const entry of data.bracketParticipants) {
+        for (const team of entry.teams) {
+            registerParticipant(team, entry.tournament);
+        }
+    }
+
+    const statusTeams = [];
+
+    for (const participant of participants.values()) {
+        const inLCH = evaluateTournament(
+            participant.teamId,
+            "ЛЧ"
+        );
+
+        const inCSCA = evaluateTournament(
+            participant.teamId,
+            "КСЦА"
+        );
+
+        const continues = inLCH || inCSCA;
+
+        let currentTournament = null;
+
+        if (inLCH) {
+            currentTournament = "ЛЧ";
+        } else if (inCSCA) {
+            currentTournament = "КСЦА";
+        }
+
+        statusTeams.push({
+            teamId: participant.teamId,
+            team: participant.team,
+            continues,
+            currentTournament
+        });
+    }
+
+    const cubaSeasonFinished =
+        statusTeams.length > 0 &&
+        statusTeams.every(team => !team.continues);
+
+    window.CUBA_CUPS_STATUS = {
+        teams: statusTeams,
+        cubaSeasonFinished
+    };
+
+    // =====================================================
+    // 12. РЕЙТИНГ СТРАН
+    // =====================================================
+
+    console.log("\n=== COUNTRY RANKING ===");
+
+    const countryDoc = await fetchDocument(COUNTRY_URL);
+
+    const countryTables = [
+        ...countryDoc.querySelectorAll("table.tbl")
+    ];
+
+    const countryTable = countryTables.find(table => {
+        const text = table.innerText;
+
+        return text.includes("Сезоны") &&
+            text.includes("Сезон") &&
+            [...table.querySelectorAll("tr")].length > 10;
+    });
+
+    if (!countryTable) {
+        throw new Error(
+            "Не найдена таблица рейтинга стран."
+        );
+    }
+
+    const countryRows = [
+        ...countryTable.querySelectorAll("tr")
+    ];
+
+    if (countryRows.length < 12) {
+        throw new Error(
+            "В таблице рейтинга стран недостаточно строк."
+        );
+    }
+
+    const countryHeader1 = [
+        ...countryRows[0].querySelectorAll("td, th")
+    ];
+
+    const countryHeader2 = [
+        ...countryRows[1].querySelectorAll("td, th")
+    ];
+
+    // Определяем сезон из заголовка "Сезон N".
+    // Это текущий сезон, а не следующий сезон квот.
+
+    const currentCountryHeader = countryHeader1.find(cell =>
+        /^Сезон\s+\d+$/i.test(cell.textContent.trim())
+    );
+
+    if (!currentCountryHeader) {
+        throw new Error(
+            "Не найден заголовок текущего сезона в рейтинге стран."
+        );
+    }
+
+    const countrySeasonMatch =
+        currentCountryHeader.textContent.trim().match(/(\d+)/);
+
+    const countryCurrentSeason = Number(countrySeasonMatch[1]);
+
+    // В первой строке таблицы:
+    // первые 4 колонки — исторические сезоны,
+    // затем 6 колонок текущего сезона,
+    // затем 4 колонки следующего сезона.
+
+    const countrySeasonHeaders = countryHeader2
+        .slice(0, 5)
+        .map(cell => cell.textContent.trim());
+
+    const countrySeasonLabels = countrySeasonHeaders.map(
+        (label, index) => {
+            if (/^\d+$/.test(label)) {
+                return Number(label);
+            }
+
+            if (label === "О") {
+                return countryCurrentSeason;
+            }
+
+            throw new Error(
+                `Неизвестный заголовок сезона стран: "${label}"`
+            );
+        }
+    );
+
+    if (
+        countrySeasonLabels.length !== 5 ||
+        !countrySeasonLabels.includes(countryCurrentSeason)
+    ) {
+        throw new Error(
+            "Не удалось корректно определить пять сезонов рейтинга стран."
+        );
+    }
+
+    const countryList = countryRows
+        .slice(2)
+        .filter(row => row.querySelectorAll("td").length >= 18)
+        .slice(0, 10)
+        .map(row => {
+            const cells = [...row.querySelectorAll("td")];
+
+            const flag = cells[2]?.querySelector("img");
+
+            let name =
+                flag?.title ||
+                flag?.alt ||
+                cells[3]?.textContent.trim() ||
+                "";
+
+            // В некоторых строках название страны и дивизион
+            // могут отображаться в одной ячейке.
+
+            name = name.replace(/\s*\d+\s*$/, "").trim();
+
+            const seasons = {};
+
+            countrySeasonLabels.forEach((season, index) => {
+                seasons[season] = parsePoints(
+                    cells[4 + index]?.textContent
+                );
+            });
+
+            return {
+                place: cells[0]?.textContent.trim(),
+                name,
+                seasons,
+                currentSeason: countryCurrentSeason,
+                currentPoints: seasons[countryCurrentSeason],
+                k1Remaining: cells[12]?.textContent.trim(),
+                k2Remaining: cells[13]?.textContent.trim(),
+                total: parsePoints(cells[14]?.textContent),
+                nextSeasonQuota: {
+                    championship: cells[15]?.textContent.trim(),
+                    k1: cells[16]?.textContent.trim(),
+                    k2: cells[17]?.textContent.trim()
+                }
+            };
+        });
+
+    const cubaCountry = countryList.find(country =>
+        country.name.toLocaleLowerCase("ru") === "куба"
+    );
+
+    if (!cubaCountry) {
+        console.error(
+            "Куба отсутствует в первой десятке рейтинга стран."
+        );
+
+        throw new Error(
+            "Куба отсутствует в первой десятке рейтинга стран. Генерация новости отменена."
+        );
+    }
+
+    console.log("Сезоны рейтинга стран:", countrySeasonLabels);
+    console.log("Текущий сезон:", countryCurrentSeason);
+    console.table(countryList);
+
+    // =====================================================
+    // 13. РЕЙТИНГ КЛУБОВ
+    // =====================================================
+
+    console.log("\n=== CUBA CLUB RANKING ===");
+
+    const clubsDoc = await fetchDocument(CLUBS_URL);
+
+    const clubTables = [
+        ...clubsDoc.querySelectorAll("table.tbl.tblhl")
+    ];
+
+    if (!clubTables.length) {
+        throw new Error(
+            "Не найдена таблица рейтинга клубов."
+        );
+    }
+
+    const clubsTable = clubTables[0];
+
+    const clubRows = [
+        ...clubsTable.querySelectorAll("tr")
+    ];
+
+    if (clubRows.length < 3) {
+        throw new Error(
+            "В таблице рейтинга клубов недостаточно строк."
+        );
+    }
+
+    const clubHeader1 = [
+        ...clubRows[0].querySelectorAll("td, th")
+    ];
+
+    const clubHeader2 = [
+        ...clubRows[1].querySelectorAll("td, th")
+    ];
+
+    // Первая группа заголовков — "Очки команды".
+    // Её colspan определяет количество сезонных колонок
+    // вместе с накопительной суммой С.
+
+    const teamPointsHeader = clubHeader1.find(cell =>
+        cell.textContent.trim() === "Очки команды"
+    );
+
+    if (!teamPointsHeader) {
+        throw new Error(
+            "Не найден заголовок «Очки команды»."
+        );
+    }
+
+    const teamPointsColumnCount = teamPointsHeader.colSpan;
+
+    const clubSeasonHeaders = clubHeader2
+        .slice(0, teamPointsColumnCount)
+        .map(cell => cell.textContent.trim());
+
+    const numericClubSeasons = clubSeasonHeaders
+        .filter(label => /^\d+$/.test(label))
+        .map(Number);
+
+    if (!numericClubSeasons.length) {
+        throw new Error(
+            "Не удалось определить сезоны в рейтинге клубов."
+        );
+    }
+
+    const clubCurrentSeason = Math.max(...numericClubSeasons);
+
+    const clubCurrentSeasonHeaderIndex =
+        clubSeasonHeaders.findIndex(label =>
+            Number(label) === clubCurrentSeason
+        );
+
+    if (clubCurrentSeasonHeaderIndex < 0) {
+        throw new Error(
+            "Не найден столбец текущего сезона в рейтинге клубов."
+        );
+    }
+
+    // В DOM первые три ячейки строки:
+    // место, изменение, название клуба.
+    // Поэтому к индексу заголовка прибавляем 3.
+
+    const clubCurrentPointsCellIndex =
+        3 + clubCurrentSeasonHeaderIndex;
+
+    const statusById = new Map(
+        statusTeams.map(team => [
+            String(team.teamId),
+            team
+        ])
+    );
+
+    const cubaClubs = clubRows
+        .slice(2)
+        .map(row => {
+            const cells = [...row.querySelectorAll("td")];
+
+            const link = cells[2]?.querySelector(
+                'a[href*="roster.php"]'
+            );
+
+            if (!link) return null;
+
+            const teamId = getParam(link.href, "num");
+
+            if (!teamId) return null;
+
+            const pointsText =
+                cells[clubCurrentPointsCellIndex]?.textContent.trim();
+
+            const status = statusById.get(String(teamId)) || null;
+
+            return {
+                place: cells[0]?.textContent.trim(),
+                teamId: String(teamId),
+                team: link.textContent.trim(),
+                currentSeason: clubCurrentSeason,
+                points: parsePoints(pointsText),
+                status: status ? {
+                    continues: status.continues,
+                    currentTournament: status.currentTournament
+                } : null,
+                eliminated: status
+                    ? !status.continues
+                    : null
+            };
+        })
+        .filter(Boolean);
+
+    console.log("Сезоны рейтинга клубов:", clubSeasonHeaders);
+    console.log("Текущий сезон:", clubCurrentSeason);
+    console.log(
+        "Индекс очков текущего сезона в DOM:",
+        clubCurrentPointsCellIndex
+    );
+    console.table(cubaClubs);
+
+    // =====================================================
+    // 14. ФОРМИРОВАНИЕ ЕДИНОГО ОБЪЕКТА
+    // =====================================================
+
+    const rankings = {
+        countries: countryList,
+        countryCurrentSeason,
+        clubs: cubaClubs,
+        clubCurrentSeason,
+        cubaCountry
+    };
+
+    window.CUBA_RANKINGS_DATA = rankings;
+
+    window.CUBA_NEWS_DATA = {
+        cups: data,
+        selected,
+        status: window.CUBA_CUPS_STATUS,
+        rankings
+    };
+
+    // =====================================================
+    // 15. КОНТРОЛЬ ТАБЛИЦ ГРУПП
+    // =====================================================
+
+    console.log("\n=== GROUP TABLE CHECK ===");
+
+    for (const tournament of ["ЛЧ", "КСЦА"]) {
+        const selectedGroups = new Set(
+            selected
+                .filter(m =>
+                    m.tournamentType === tournament &&
+                    m.stage === "Групповой этап"
+                )
+                .map(m => m.group)
+        );
+
+        const found = data.groups.filter(g =>
+            g.tournamentType === tournament &&
+            selectedGroups.has(g.group)
+        );
+
+        console.log(`\n${tournament}`);
+        console.log(
+            "Группы в выбранных матчах:",
+            [...selectedGroups]
+        );
+
+        console.table(found.map(g => ({
+            group: g.group,
+            teams: g.teams.length,
+            cubaTeams: g.teams
+                .filter(team =>
+                    CUBA_IDS.has(String(team.teamId))
+                )
+                .map(team => team.team)
+                .join(", ")
+        })));
+    }
+
+    // =====================================================
+    // 16. КОНТРОЛЬ СТАТУСОВ УЧАСТНИКОВ
+    // =====================================================
+
+    console.log("\n=== CUBA CUPS STATUS ===");
+
+    console.table(statusTeams);
+
+    console.log(
+        "Мирокубковый сезон Кубы завершён:",
+        cubaSeasonFinished
+    );
+
+    console.log(
+        "Последняя обозреваемая стадия ЛЧ:",
+        getLatestConfiguredStage("ЛЧ")
+    );
+
+    console.log(
+        "Последняя обозреваемая стадия КСЦА:",
+        getLatestConfiguredStage("КСЦА")
+    );
+
+    // =====================================================
+    // 17. КОНТРОЛЬ РЕЙТИНГОВ
+    // =====================================================
+
+    console.log("\n=== RANKINGS CHECK ===");
+
+    console.log(
+        "Куба в рейтинге стран:",
+        cubaCountry.place,
+        cubaCountry.total
+    );
+
+    console.log(
+        "Кубинских клубов в рейтинге:",
+        cubaClubs.length
+    );
+
+    console.log(
+        "Клубов с известным статусом:",
+        cubaClubs.filter(club => club.status !== null).length
+    );
+
+    console.log(
+        "Клубов с неизвестным статусом:",
+        cubaClubs.filter(club => club.status === null).length
+    );
+
+    console.log(
+        "Клубов, продолжающих выступление:",
+        cubaClubs.filter(club => club.status?.continues === true).length
+    );
+
+    console.log(
+        "Клубов, выбывших из мирокубков:",
+        cubaClubs.filter(club => club.eliminated === true).length
+    );
+
+    // =====================================================
+    // 18. ИТОГОВАЯ ПРОВЕРКА
+    // =====================================================
+
+    const uniqueIds = new Set(
+        data.matches.map(m => String(m.matchId))
+    );
+
+    const incomplete = data.matches.filter(m =>
+        !m.home || !m.away || !m.homeId || !m.awayId
+    );
+
+    const withoutScore = data.matches.filter(m => !m.score);
+
+    const knockoutByStage = {};
+
+    for (const match of knockoutMatches) {
+        const key = `${match.tournamentType} | ${match.stage}`;
+
+        knockoutByStage[key] ??= {
+            tournament: match.tournamentType,
+            stage: match.stage,
+            matches: 0,
+            played: 0
+        };
+
+        knockoutByStage[key].matches++;
+
+        if (match.score) {
+            knockoutByStage[key].played++;
+        }
+    }
+
+    console.log("\n==================================");
+    console.log("=== CUBA COMPLETE PARSER DONE ===");
+    console.log("==================================");
+
+    console.log("Всего матчей в реестре:", data.matches.length);
+    console.log("Уникальных ID:", uniqueIds.size);
+    console.log("Групповых таблиц:", data.groups.length);
+
+    console.log(
+        "Пар сеток с кубинскими участниками:",
+        data.bracketParticipants.length
+    );
+
+    console.log(
+        "Матчей группового этапа:",
+        data.matches.filter(m => m.source === "group").length
+    );
+
+    console.log("Матчей сеток:", knockoutMatches.length);
+    console.log("Найдено ссылок сеток:", foundKnockout.length);
+    console.log("Добавлено новых матчей:", addedKnockout);
+
+    console.log("Результаты плей-офф загружены:", detailSuccess);
+    console.log("Ошибок загрузки результатов:", detailErrors);
+
+    console.log("Матчей без результата:", withoutScore.length);
+    console.log("Неполных записей:", incomplete.length);
+
+    console.log("\n=== KNOCKOUT STAGES ===");
+    console.table(Object.values(knockoutByStage));
+
+    console.log("\n=== SELECTED MATCHES ===");
+    console.log("Матчей для новости:", selected.length);
+
+    console.table(selected.map(m => ({
+        tournament: m.tournamentType,
+        stage: m.stage,
+        round: m.round || "-",
+        group: m.group || "-",
+        home: m.home,
+        away: m.away,
+        score: m.score,
+        matchId: m.matchId
+    })));
+
+    // Флаг готовности выставляем только после успешного завершения.
+
+    window.CUBA_CUPS_PARSER_READY = true;
+
+    console.log("\nДанные сохранены:");
+    console.log("window.CUBA_CUPS_DATA");
+    console.log("window.CUBA_CUPS_SELECTED");
+    console.log("window.CUBA_CUPS_STATUS");
+    console.log("window.CUBA_RANKINGS_DATA");
+    console.log("window.CUBA_NEWS_DATA");
+
+    console.log("\nПарсер завершил работу.");
+
+})().catch(error => {
+    window.CUBA_CUPS_PARSER_READY = false;
+    window.CUBA_NEWS_DATA = null;
+
+    console.error("ОШИБКА ПАРСЕРА:", error);
+    console.error(
+        "Генератор новости запускать не следует."
+    );
+});

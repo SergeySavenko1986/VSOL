@@ -1,0 +1,305 @@
+(() => {
+    const DATA = window.CUP_DATA;
+
+    if (!DATA) {
+        console.error("Сначала запусти парсер турнира!");
+        return;
+    }
+
+    if (!DATA.tournamentName) {
+        console.error("Не определено название турнира. Генерация отменена.");
+        return;
+    }
+
+    const ISSUE = {
+        comments: {
+            national: "Комментарий национальной сборной.",
+            youth: "Комментарий молодёжной сборной.",
+            junior: "Комментарий юношеской сборной."
+        }
+    };
+
+    const CATEGORY = {
+        national: {
+            short: "нац",
+            title: "Национальная"
+        },
+        youth: {
+            short: "мол",
+            title: "Молодёжная"
+        },
+        junior: {
+            short: "юн",
+            title: "Юношеская"
+        }
+    };
+
+    const COLORS = {
+        text: "000000",
+        score: "#00BF00",
+        header: "003366",
+        cubaBackground: "DAD7F2",
+        cubaText: "0080BF",
+        cubaMatchText: "0040FF",
+        white: "ffffff"
+    };
+
+    function isCuba(side, team) {
+        return String(side.id) === String(team.id) ||
+            side.name === team.name;
+    }
+
+    // Всегда ставим Кубу первой.
+    function getOrderedSides(match, team) {
+        const cubaIsAway = isCuba(match.away, team);
+
+        return {
+            first: cubaIsAway ? match.away : match.home,
+            second: cubaIsAway ? match.home : match.away,
+            reversed: cubaIsAway
+        };
+    }
+
+    // Меняем местами значения счёта при перестановке команд.
+    function reverseScore(score) {
+        if (!score) return score;
+
+        const match = score.match(/^(\d+):(\d+)$/);
+
+        if (!match) return score;
+
+        return `${match[2]}:${match[1]}`;
+    }
+
+    function reversePenalties(penalties) {
+        if (!penalties) return penalties;
+
+        const match = penalties.match(/^\((\d+):(\d+)\)$/);
+
+        if (!match) return penalties;
+
+        return `(${match[2]}:${match[1]})`;
+    }
+
+    function formatTeamName(side, team, category) {
+        const name = `${side.name} (${category.short})`;
+
+        return isCuba(side, team)
+            ? `[b][color=${COLORS.cubaMatchText}]${name}[/color][/b]`
+            : name;
+    }
+
+    function formatMatch(match, team, category) {
+        const sides = getOrderedSides(match, team);
+
+        const first = formatTeamName(
+            sides.first,
+            team,
+            category
+        );
+
+        const second = formatTeamName(
+            sides.second,
+            team,
+            category
+        );
+
+        let score = match.score || "?:?";
+
+        let penalties = match.penalties;
+
+        if (sides.reversed) {
+            score = reverseScore(score);
+            penalties = reversePenalties(penalties);
+        }
+
+        score = score.replace(":", "-");
+
+        if (penalties) {
+            penalties = penalties.replace(":", "-");
+            score += ` ${penalties}`;
+        }
+
+        const scoreText = match.url
+            ? `[a href=${match.url} target="_blank"][color=${COLORS.score}]${score}[/color][/a]`
+            : `[color=${COLORS.score}]${score}[/color]`;
+
+        return `🌎 ${first} - ${second} [b]${scoreText}[/b]`;
+    }
+
+    function formatMatches(team, category) {
+        return [...team.matches]
+            .sort((a, b) => a.tour - b.tour)
+            .map(match => formatMatch(match, team, category))
+            .join("\n");
+    }
+
+    function formatStandings(group, cubaId, categoryTitle) {
+        const rows = group.standings.map(team => {
+            const isCuba = String(team.id) === String(cubaId);
+
+            const bg = isCuba
+                ? COLORS.cubaBackground
+                : COLORS.white;
+
+            const cells = [
+                team.place,
+                team.name,
+                team.played,
+                team.points
+            ];
+
+            return "[tr]" + cells.map(value => {
+                const content = isCuba
+                    ? `[b][color=${COLORS.cubaText}]${value}[/color][/b]`
+                    : value;
+
+                return `[td bgcolor=${bg}]${content}[/td]`;
+            }).join("") + "[/tr]";
+        }).join("");
+
+        return (
+            `[table width=100%]` +
+            `[tr]` +
+            `[td bgcolor=${COLORS.header}][color=ffffff][b]№[/b][/color][/td]` +
+            `[td bgcolor=${COLORS.header}][color=ffffff][b]${categoryTitle}[/b][/color][/td]` +
+            `[td bgcolor=${COLORS.header}][color=ffffff][b]И[/b][/color][/td]` +
+            `[td bgcolor=${COLORS.header}][color=ffffff][b]О[/b][/color][/td]` +
+            `[/tr]` +
+            rows +
+            `[/table]`
+        );
+    }
+
+    function formatUpcomingMatch(match, team, category) {
+        const sides = getOrderedSides(match, team);
+
+        const first = formatTeamName(
+            sides.first,
+            team,
+            category
+        );
+
+        const second = formatTeamName(
+            sides.second,
+            team,
+            category
+        );
+
+        const preview = match.url
+            ? `[a href=${match.url} target="_blank"][color=${COLORS.score}]?:?[/color][/a]`
+            : `[color=${COLORS.score}]?:?[/color]`;
+
+        return `🌎 ${first} - ${second} [b]${preview}[/b]`;
+    }
+
+    const leftSections = [];
+    const rightSections = [];
+
+    for (const [key, team] of Object.entries(DATA.teams)) {
+        if (!team.present) continue;
+
+        const category = CATEGORY[key];
+
+        if (!category) {
+            console.warn("Неизвестная категория сборной:", key);
+            continue;
+        }
+
+        const matches = formatMatches(team, category);
+        const comment = ISSUE.comments[key] || "";
+
+        const section = [
+            matches,
+            comment
+        ].filter(Boolean).join("\n\n");
+
+        if (section) {
+            leftSections.push(section);
+        }
+
+        for (const group of (team.standings || [])) {
+            rightSections.push(
+                formatStandings(group, team.id, category.title)
+            );
+        }
+    }
+
+    const leftContent = leftSections.join("\n\n");
+    const rightContent = rightSections.join("\n\n");
+
+    const leftColumn =
+        `[table width=100%]` +
+        `[tr][td align=left]` +
+        `[color=${COLORS.text}]` +
+        `${leftContent}` +
+        `[/color]` +
+        `[/td][/tr][/table]`;
+
+    let body;
+
+    if (rightSections.length) {
+        body =
+            `[table width=100%]` +
+            `[tr]` +
+            `[td width=66% valign=top]${leftColumn}[/td]` +
+            `[td width=33% valign=top]${rightSections.join("\n\n")}[/td]` +
+            `[/tr]` +
+            `[/table]`;
+    } else {
+        body = leftColumn;
+    }
+
+    const upcomingSections = [];
+
+    for (const [key, team] of Object.entries(DATA.teams)) {
+        if (!team.present) continue;
+
+        const category = CATEGORY[key];
+
+        if (!category) continue;
+
+        const upcoming = DATA.upcomingMatches?.[key];
+
+        if (!upcoming) continue;
+
+        upcomingSections.push(
+            formatUpcomingMatch(upcoming, team, category)
+        );
+    }
+
+    let upcomingBlock = "";
+
+    if (upcomingSections.length) {
+        upcomingBlock =
+            `[color=${COLORS.text}]` +
+            `[b]АНОНС СЛЕДУЮЩИХ МАТЧЕЙ[/b]\n` +
+            `${upcomingSections.join("\n")}` +
+            `[/color]`;
+    }
+
+    const title =
+        `[hr]\n` +
+        `[color=#0000bF][b]СБОРНЫЕ. ${DATA.tournamentName.toUpperCase()}[/b][/color]`;
+
+    const bbcode = [
+        title,
+        body,
+        upcomingBlock,
+        "[hr]"
+    ].filter(Boolean).join("\n\n");
+
+    window.CUP_BBCODE = bbcode;
+
+    if (typeof copy === "function") {
+        copy(bbcode);
+        console.log("BBCode скопирован в буфер обмена.");
+    } else {
+        console.warn(
+            "Функция copy недоступна. Результат сохранён в window.CUP_BBCODE."
+        );
+    }
+
+    console.log("=== ГОТОВАЯ НОВОСТЬ ===");
+    console.log(bbcode);
+})();

@@ -1,0 +1,365 @@
+
+(async () => {
+    const CONFIG = {
+        tournamentId: 129173,
+        continentId: 4,
+
+        teams: {
+            national: {
+                id: 124675,
+                type: "h",
+                name: "Национальная сборная"
+            },
+            youth: {
+                id: 125096,
+                type: "m",
+                name: "Молодёжная сборная"
+            },
+            junior: {
+                id: 125377,
+                type: "u",
+                name: "Юношеская сборная"
+            }
+        },
+
+        tours: [6]
+    };
+
+    const BASE_URL = "https://www.virtualsoccer.ru/worldcup.php";
+
+    function getTeamId(link) {
+        const match = link.href.match(/[?&]num=(\d+)/);
+        return match ? match[1] : null;
+    }
+
+    function getTeamLinks(row) {
+        return [...row.querySelectorAll('a[href*="nation.php"]')]
+            .map(link => ({
+                id: getTeamId(link),
+                name: link.innerText.trim()
+            }))
+            .filter(team => team.id && team.name);
+    }
+
+    function getMatchData(row, tour) {
+        const teams = getTeamLinks(row);
+
+        if (teams.length < 2) return null;
+
+        const scoreLink = [...row.querySelectorAll('a.mnu[href*="viewmatch.php"]')]
+            .find(link => /^\d+:\d+$/.test(link.innerText.trim()));
+
+        const penaltyLink = scoreLink
+            ? [...row.querySelectorAll('a.mnu[href*="viewmatch.php"]')]
+                .find(link => /^\(\d+:\d+\)$/.test(link.innerText.trim()))
+            : null;
+
+        const previewLink = [...row.querySelectorAll('a[href*="previewmatch.php"]')]
+            .find(link => /^\?:\?$/.test(link.innerText.trim()));
+
+        const matchLink = scoreLink || previewLink;
+
+        let stage;
+
+        if (tour <= 3) {
+            stage = "Групповой этап";
+        } else {
+            stage = {
+                4: "1/8 финала",
+                5: "1/4 финала",
+                6: "Полуфинал",
+                7: "Финал и матч за 3-е место"
+            }[tour] || `Тур ${tour}`;
+        }
+
+        return {
+            tour,
+            stage,
+            home: teams[0],
+            away: teams[1],
+            score: scoreLink ? scoreLink.innerText.trim() : null,
+            penalties: penaltyLink ? penaltyLink.innerText.trim() : null,
+            url: matchLink
+                ? new URL(matchLink.getAttribute("href"), BASE_URL).href
+                : null
+        };
+    }
+
+    async function loadTour(type, tour) {
+        const url = new URL(BASE_URL);
+
+        url.searchParams.set("num", CONFIG.tournamentId);
+        url.searchParams.set("type", type);
+        url.searchParams.set("tour", tour);
+        url.searchParams.set("allmatches", "0");
+        url.searchParams.set("continent_num", CONFIG.continentId);
+
+        const response = await fetch(url.href, {
+            credentials: "same-origin"
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${url.href}`);
+        }
+
+        const html = await response.text();
+        const doc = new DOMParser().parseFromString(html, "text/html");
+
+        return doc;
+    }
+
+    function parseMatches(doc, teamId, tour) {
+        const matches = [];
+
+        const tables = [...doc.querySelectorAll("table.nil")];
+
+        for (const table of tables) {
+            for (const row of table.querySelectorAll("tr")) {
+                const teams = getTeamLinks(row);
+
+                if (teams.length < 2) continue;
+
+                const match = getMatchData(row, tour);
+
+                if (!match) continue;
+
+                if (
+                    match.home.id === String(teamId) ||
+                    match.away.id === String(teamId)
+                ) {
+                    matches.push(match);
+                }
+            }
+        }
+
+        return matches;
+    }
+
+    function parseStandings(doc, teamId) {
+        const result = [];
+        const tables = [...doc.querySelectorAll("table.nil")];
+
+        for (const matchTable of tables) {
+            const hasTeam = [...matchTable.querySelectorAll('a[href*="nation.php"]')]
+                .some(link => getTeamId(link) === String(teamId));
+
+            if (!hasTeam) continue;
+
+            const standingsTable = matchTable.nextElementSibling;
+
+            if (!standingsTable || !standingsTable.matches("table.tbl")) {
+                continue;
+            }
+
+            const heading = matchTable.previousElementSibling?.previousElementSibling;
+            const groupName = heading?.innerText.trim() || "";
+
+            const standings = [];
+
+            for (const row of standingsTable.querySelectorAll("tr")) {
+                const cells = [...row.querySelectorAll("td")];
+
+                if (cells.length < 9) continue;
+
+                const teamLink = cells[1].querySelector('a[href*="nation.php"]');
+
+                if (!teamLink) continue;
+
+                standings.push({
+                    place: cells[0].innerText.trim(),
+                    id: getTeamId(teamLink),
+                    name: teamLink.innerText.trim(),
+                    played: cells[2].innerText.trim(),
+                    wins: cells[3].innerText.trim(),
+                    draws: cells[4].innerText.trim(),
+                    losses: cells[5].innerText.trim(),
+                    goals: cells[6].innerText.trim(),
+                    difference: cells[7].innerText.trim(),
+                    points: cells[8].innerText.trim()
+                });
+            }
+
+            if (standings.length) {
+                result.push({
+                    name: groupName,
+                    standings
+                });
+            }
+        }
+
+        return result;
+    }
+
+    // Следующий тур определяется по самому позднему выбранному туру.
+    function getNextTour() {
+        if (!CONFIG.tours.length) return null;
+
+        const lastTour = Math.max(...CONFIG.tours);
+
+        return lastTour < 7
+            ? lastTour + 1
+            : null;
+    }
+
+    // Ищем только предстоящий матч сборной в следующем туре.
+    function parseUpcomingMatch(doc, teamId, tour) {
+        const matches = parseMatches(doc, teamId, tour);
+
+        return matches.find(match =>
+            !match.score &&
+            match.url &&
+            match.url.includes("previewmatch.php")
+        ) || null;
+    }
+
+    const result = {
+        tournamentId: CONFIG.tournamentId,
+        continentId: CONFIG.continentId,
+        tournamentName: null,
+        tours: [...CONFIG.tours],
+        teams: {},
+        upcomingMatches: {}
+    };
+
+    // Сначала загружаем выбранные туры для каждой сборной.
+    for (const [key, team] of Object.entries(CONFIG.teams)) {
+        console.log(`Загрузка: ${team.name}...`);
+
+        const docs = new Map();
+        const matches = [];
+        const participantIds = new Set();
+
+        for (const tour of CONFIG.tours) {
+            console.log(`${team.name}: тур ${tour}`);
+
+            const doc = await loadTour(team.type, tour);
+
+            docs.set(tour, doc);
+
+            if (!result.tournamentName) {
+                result.tournamentName =
+                    doc.querySelector("h1")?.innerText.trim() || "";
+            }
+
+            const parsedMatches = parseMatches(doc, team.id, tour);
+
+            matches.push(...parsedMatches);
+
+            for (const link of doc.querySelectorAll('a[href*="nation.php"]')) {
+                const id = getTeamId(link);
+                if (id) participantIds.add(id);
+            }
+        }
+
+        // Для групповых туров таблицы всегда берём из tour=1.
+        let standings = [];
+
+        if (CONFIG.tours.some(tour => tour >= 1 && tour <= 3)) {
+            let firstTourDoc = docs.get(1);
+
+            if (!firstTourDoc) {
+                firstTourDoc = await loadTour(team.type, 1);
+            }
+
+            standings = parseStandings(firstTourDoc, team.id);
+        }
+
+        const present = participantIds.has(String(team.id));
+
+        result.teams[key] = {
+            id: String(team.id),
+            type: team.type,
+            name: team.name,
+            present,
+            matches,
+            standings
+        };
+
+        console.log(
+            `${team.name}: ${present ? "найдена" : "не найдена"}, матчей: ${matches.length}, таблиц: ${standings.length}`
+        );
+    }
+
+    if (!result.tournamentName) {
+        console.error("Не удалось определить название турнира!");
+        return;
+    }
+
+    // Загружаем следующий тур для поиска анонсов.
+    const nextTour = getNextTour();
+
+    if (nextTour !== null) {
+        console.log(`=== ПОИСК АНОНСОВ: ТУР ${nextTour} ===`);
+
+        for (const [key, team] of Object.entries(CONFIG.teams)) {
+            console.log(`${team.name}: поиск следующего матча...`);
+
+            try {
+                const doc = await loadTour(team.type, nextTour);
+
+                const upcoming = parseUpcomingMatch(
+                    doc,
+                    team.id,
+                    nextTour
+                );
+
+                result.upcomingMatches[key] = upcoming;
+
+                if (upcoming) {
+                    console.log(
+                        `${team.name}: ${upcoming.home.name} — ${upcoming.away.name}`
+                    );
+                    console.log("Ссылка:", upcoming.url);
+                } else {
+                    console.log(`${team.name}: предстоящий матч не найден.`);
+                }
+            } catch (error) {
+                result.upcomingMatches[key] = null;
+                console.error(
+                    `Ошибка поиска анонса для ${team.name}:`,
+                    error
+                );
+            }
+        }
+    } else {
+        console.log("Турнир завершён: следующего тура нет.");
+
+        for (const key of Object.keys(CONFIG.teams)) {
+            result.upcomingMatches[key] = null;
+        }
+    }
+
+    window.CUP_DATA = result;
+
+    console.log("=== ГОТОВО ===");
+    console.log("Турнир:", result.tournamentName);
+    console.log("Данные сохранены в window.CUP_DATA");
+
+    console.log("=== MATCH DETAILS ===");
+
+    for (const team of Object.values(result.teams)) {
+        console.log(`\n${team.name}`);
+        console.table(team.matches);
+    }
+
+    console.log("=== STANDINGS ===");
+
+    for (const team of Object.values(result.teams)) {
+        console.log(`\n${team.name}`);
+        console.table(
+            team.standings.flatMap(group => group.standings)
+        );
+    }
+
+    console.log("=== UPCOMING MATCHES ===");
+
+    console.table(
+        Object.entries(result.upcomingMatches).map(([key, match]) => ({
+            team: CONFIG.teams[key].name,
+            match: match
+                ? `${match.home.name} — ${match.away.name}`
+                : "Нет предстоящего матча",
+            url: match?.url || ""
+        }))
+    );
+})();

@@ -1,0 +1,633 @@
+
+(async () => {
+    // ==========================================
+    // НАСТРОЙКИ
+    // ==========================================
+
+    const DELAY = 500;
+
+    const STYLE_RAIN = ["Ск", "Г", "Пд"];
+    const STYLE_SUN = ["Км", "Д", "Пк"];
+
+    // ID федерации берётся из URL открытой страницы.
+    const FEDERATION_ID = new URL(location.href)
+        .searchParams.get("num");
+
+    if (!FEDERATION_ID) {
+        console.error(
+            "Не удалось определить ID федерации. " +
+            "Откройте страницу teams_cntr.php?num=..."
+        );
+        return;
+    }
+
+    // ==========================================
+    // ШАГ 1. СБОР СПИСКА КОМАНД
+    // ==========================================
+
+    console.log(
+        `Шаг 1. Получаем список команд федерации ${FEDERATION_ID}...`
+    );
+
+    const links = [...document.querySelectorAll(
+        'a[href*="roster.php?num="]'
+    )];
+
+    function parseDivision(value) {
+        const division = value.trim();
+
+        if (division === "КЛК") {
+            return {
+                division,
+                divisionNumber: 999,
+                divisionGroup: null
+            };
+        }
+
+        const match = division.match(
+            /^D(\d+)(?:-([A-ZА-ЯЁ]))?$/i
+        );
+
+        if (!match) return null;
+
+        return {
+            division,
+            divisionNumber: Number(match[1]),
+            divisionGroup: match[2] || null
+        };
+    }
+
+    const collectedTeams = links.map(a => {
+        const row = a.closest("tr");
+
+        const cells = row
+            ? [...row.cells].map(cell => cell.innerText.trim())
+            : [];
+
+        const divisionInfo = parseDivision(cells[2] || "");
+
+        return {
+            id: Number(a.href.match(/[?&]num=(\d+)/)?.[1]),
+            team: a.querySelector("b")?.innerText.trim()
+                || a.innerText.trim(),
+            linkText: a.innerText.trim(),
+            division: divisionInfo?.division || "",
+            divisionNumber: divisionInfo?.divisionNumber ?? null,
+            divisionGroup: divisionInfo?.divisionGroup ?? null,
+            place: Number(cells[3]) || null,
+            href: a.href,
+            rowText: row?.innerText.trim() || ""
+        };
+    }).filter(team =>
+        team.id &&
+        team.division
+    );
+
+    const teams = [...new Map(
+        collectedTeams.map(team => [team.id, team])
+    ).values()];
+
+    if (!teams.length) {
+        console.error(
+            "Команды не найдены. Проверьте, что открыта страница федерации."
+        );
+        return;
+    }
+
+    const divisions = [...new Set(
+        teams.map(team => team.division)
+    )].sort((a, b) => {
+        const ta = teams.find(x => x.division === a);
+        const tb = teams.find(x => x.division === b);
+
+        if (ta.divisionNumber !== tb.divisionNumber) {
+            return ta.divisionNumber - tb.divisionNumber;
+        }
+
+        return (ta.divisionGroup || "").localeCompare(
+            tb.divisionGroup || "",
+            "ru"
+        );
+    });
+
+    console.log("Найдено команд:", teams.length);
+    console.log("Обнаружены дивизионы:", divisions);
+
+    console.table(
+        divisions.map(division => ({
+            Дивизион: division,
+            Команд: teams.filter(t => t.division === division).length
+        }))
+    );
+
+    if (new Set(teams.map(t => t.id)).size !== teams.length) {
+        console.error("Обнаружены дубли ID команд. Сбор отменён.");
+        return;
+    }
+
+    window.VSOL_FEDERATION_TEAMS = teams;
+
+    console.log("Список команд успешно сформирован.");
+
+    // ==========================================
+    // ШАГ 2. СЛУЖЕБНЫЕ ФУНКЦИИ
+    // ==========================================
+
+    const sleep = ms =>
+        new Promise(resolve => setTimeout(resolve, ms));
+
+    function extractPlayers(html) {
+        const players = [];
+
+        const regex = /new\s+jPlayer\s*\(/g;
+        let match;
+
+        while ((match = regex.exec(html)) !== null) {
+            const open = html.indexOf("(", match.index);
+
+            let depthParen = 0;
+            let depthSquare = 0;
+            let depthCurly = 0;
+
+            let quote = null;
+            let escaped = false;
+
+            let args = [];
+            let argStart = open + 1;
+            let end = -1;
+
+            for (let i = open; i < html.length; i++) {
+                const ch = html[i];
+
+                if (quote) {
+                    if (escaped) {
+                        escaped = false;
+                    } else if (ch === "\\") {
+                        escaped = true;
+                    } else if (ch === quote) {
+                        quote = null;
+                    }
+
+                    continue;
+                }
+
+                if (ch === '"' || ch === "'") {
+                    quote = ch;
+                    continue;
+                }
+
+                if (ch === "(") {
+                    depthParen++;
+                } else if (ch === ")") {
+                    depthParen--;
+
+                    if (
+                        depthParen === 0 &&
+                        depthSquare === 0 &&
+                        depthCurly === 0
+                    ) {
+                        args.push(
+                            html.slice(argStart, i).trim()
+                        );
+
+                        end = i;
+                        break;
+                    }
+                } else if (ch === "[") {
+                    depthSquare++;
+                } else if (ch === "]") {
+                    depthSquare--;
+                } else if (ch === "{") {
+                    depthCurly++;
+                } else if (ch === "}") {
+                    depthCurly--;
+                } else if (
+                    ch === "," &&
+                    depthParen === 1 &&
+                    depthSquare === 0 &&
+                    depthCurly === 0
+                ) {
+                    args.push(
+                        html.slice(argStart, i).trim()
+                    );
+
+                    argStart = i + 1;
+                }
+            }
+
+            if (end === -1) continue;
+
+            function clean(value) {
+                if (!value) return "";
+
+                value = value.trim();
+
+                if (
+                    (value.startsWith('"') && value.endsWith('"')) ||
+                    (value.startsWith("'") && value.endsWith("'"))
+                ) {
+                    value = value.slice(1, -1);
+                }
+
+                return value
+                    .replace(/\\'/g, "'")
+                    .replace(/\\"/g, '"')
+                    .replace(/\\\\/g, "\\");
+            }
+
+            players.push({
+                id: clean(args[0]),
+                teamId: clean(args[1]),
+                name: clean(args[2]),
+                surname: clean(args[3]),
+                rawSkills: args.slice(16, 20).map(clean).join(" ")
+            });
+
+            regex.lastIndex = end + 1;
+        }
+
+        return players;
+    }
+
+    // ==========================================
+    // ШАГ 3. РАСЧЁТ СТАТИСТИКИ
+    // ==========================================
+
+    function calculateStats(players, team) {
+        let total = 0;
+        let rain = 0;
+        let sun = 0;
+
+        const unknownSkills = [];
+
+        for (const player of players) {
+            const tokens = player.rawSkills
+                .split(/\s+/)
+                .filter(Boolean);
+
+            for (const token of tokens) {
+                const match = token.match(
+                    /^([А-ЯЁа-яё]{1,3})([1-4]?)$/
+                );
+
+                if (!match) {
+                    unknownSkills.push({
+                        teamId: team.id,
+                        team: team.team,
+                        playerId: player.id,
+                        skill: token
+                    });
+
+                    continue;
+                }
+
+                const skill = match[1];
+
+                const level = match[2]
+                    ? Number(match[2])
+                    : 1;
+
+                total += level;
+
+                if (STYLE_RAIN.includes(skill)) {
+                    rain += level;
+                }
+
+                if (STYLE_SUN.includes(skill)) {
+                    sun += level;
+                }
+            }
+        }
+
+        const styled = rain + sun;
+
+        const styledShare = total
+            ? styled / total * 100
+            : 0;
+
+        const difference = styled
+            ? Math.abs(rain - sun) / styled * 100
+            : 0;
+
+        let styleDirection;
+
+        if (styledShare < 10) {
+            styleDirection = "Нейтральная";
+        } else if (rain === sun) {
+            styleDirection = "Разностиль";
+        } else if (rain > sun) {
+            styleDirection = "Дождь";
+        } else {
+            styleDirection = "Солнце";
+        }
+
+        let status;
+
+        if (total <= 20) {
+            status = "Перерег";
+        } else if (styledShare < 10) {
+            status = "Нейтральная";
+        } else if (difference < 20) {
+            status = "Разностиль";
+        } else {
+            status = styleDirection;
+        }
+
+        return {
+            players: players.length,
+            total,
+            rain,
+            sun,
+            styled,
+            styledShare,
+            difference,
+            styleDirection,
+            status,
+            unknownSkills
+        };
+    }
+
+    // ==========================================
+    // ШАГ 4. СБОР РОСТЕРОВ
+    // ==========================================
+
+    const directory = [];
+    const errors = [];
+    const allUnknownSkills = [];
+
+    let totalPlayers = 0;
+    let totalSkills = 0;
+    let totalRain = 0;
+    let totalSun = 0;
+
+    console.log(
+        `\nШаг 2. Начинаем сбор ростеров: ${teams.length} команд.`
+    );
+
+    for (let i = 0; i < teams.length; i++) {
+        const team = teams[i];
+
+        try {
+            const response = await fetch(
+                `https://www.virtualsoccer.ru/roster.php?num=${team.id}`,
+                { credentials: "include" }
+            );
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            const html = await response.text();
+
+            if (!/\bvar\s+plrdat\s*=\s*\[/.test(html)) {
+                throw new Error("Не найден массив plrdat");
+            }
+
+            const extracted = extractPlayers(html);
+
+            const players = [];
+
+            for (const player of extracted) {
+                // Не проверяем player.teamId === team.id:
+                // второй аргумент jPlayer может отличаться
+                // от ID команды, на странице которой находится игрок.
+
+                if (!player.id) {
+                    errors.push(
+                        `Команда ${team.id}: отсутствует ID игрока`
+                    );
+                } else {
+                    players.push(player);
+                }
+            }
+
+            const stats = calculateStats(players, team);
+
+            allUnknownSkills.push(...stats.unknownSkills);
+
+            const entry = {
+                id: team.id,
+                team: team.team,
+                city: "",
+                division: team.division,
+                divisionNumber: team.divisionNumber,
+                divisionGroup: team.divisionGroup,
+                place: team.place ?? null,
+
+                players: stats.players,
+                total: stats.total,
+                rain: stats.rain,
+                sun: stats.sun,
+                styled: stats.styled,
+                styledShare: stats.styledShare,
+                difference: stats.difference,
+                styleDirection: stats.styleDirection,
+                status: stats.status,
+
+                rosterUrl:
+                    `https://www.virtualsoccer.ru/roster.php?num=${team.id}`,
+
+                championshipUrl: null
+            };
+
+            directory.push(entry);
+
+            totalPlayers += stats.players;
+            totalSkills += stats.total;
+            totalRain += stats.rain;
+            totalSun += stats.sun;
+
+            console.log(
+                `[${i + 1}/${teams.length}] ${team.team}: ` +
+                `${stats.players} игроков, ` +
+                `${stats.total} уровней, ` +
+                `${stats.status}`
+            );
+
+        } catch (error) {
+            errors.push(
+                `Команда ${team.id} (${team.team}): ${error.message}`
+            );
+
+            console.error(
+                `Ошибка команды ${team.id}:`,
+                error
+            );
+        }
+
+        if (i < teams.length - 1) {
+            await sleep(DELAY);
+        }
+    }
+
+    // ==========================================
+    // ШАГ 5. СОРТИРОВКА
+    // ==========================================
+
+    directory.sort((a, b) => {
+        if (a.divisionNumber !== b.divisionNumber) {
+            return a.divisionNumber - b.divisionNumber;
+        }
+
+        const groupDifference = (a.divisionGroup || "").localeCompare(
+            b.divisionGroup || "",
+            "ru"
+        );
+
+        if (groupDifference !== 0) {
+            return groupDifference;
+        }
+
+        return (a.place ?? 999) - (b.place ?? 999);
+    });
+
+    // ==========================================
+    // ШАГ 6. СОХРАНЕНИЕ РЕЗУЛЬТАТОВ
+    // ==========================================
+
+    window.VSOL_STYLE_DIRECTORY = directory;
+    window.VSOL_STYLE_ERRORS = errors;
+    window.VSOL_STYLE_UNKNOWN_SKILLS = allUnknownSkills;
+
+    // ==========================================
+    // ШАГ 7. ИТОГОВАЯ СВОДКА
+    // ==========================================
+
+    console.log("\n========== СБОР ЗАВЕРШЁН ==========");
+
+    console.table({
+        "ID федерации": FEDERATION_ID,
+        "Команд найдено на странице": teams.length,
+        "Команд в справочнике": directory.length,
+        "Игроков": totalPlayers,
+        "Всего уровней спецвозможностей": totalSkills,
+        "Дождевых уровней": totalRain,
+        "Солнечных уровней": totalSun,
+        "Неизвестных спецвозможностей": allUnknownSkills.length,
+        "Ошибок": errors.length
+    });
+
+    console.log("\nРаспределение по дивизионам:");
+
+    console.table(
+        divisions.map(division => {
+            const subset = directory.filter(
+                team => team.division === division
+            );
+
+            return {
+                Дивизион: division,
+                Команд: subset.length,
+                Дождь: subset.filter(x => x.status === "Дождь").length,
+                Солнце: subset.filter(x => x.status === "Солнце").length,
+                Нейтральная: subset.filter(x => x.status === "Нейтральная").length,
+                Перерег: subset.filter(x => x.status === "Перерег").length,
+                Разностиль: subset.filter(x => x.status === "Разностиль").length
+            };
+        })
+    );
+
+    if (errors.length) {
+        console.warn("Ошибки:", errors);
+    }
+
+    if (allUnknownSkills.length) {
+        console.warn(
+            "Неизвестные спецвозможности:",
+            allUnknownSkills
+        );
+    }
+
+    console.log(
+        "\nГотово. Данные доступны в window.VSOL_STYLE_DIRECTORY"
+    );
+
+    // ==========================================
+    // ШАГ 8. ФОРМИРОВАНИЕ CSV
+    // ==========================================
+
+    const csvColumns = [
+        ["id", "ID"],
+        ["team", "Команда"],
+        ["division", "Дивизион"],
+        ["divisionNumber", "НомерДивизиона"],
+        ["divisionGroup", "Группа"],
+        ["place", "Место"],
+        ["players", "Игроков"],
+        ["total", "ВсегоСпецух"],
+        ["rain", "Дождевых"],
+        ["sun", "Солнечных"],
+        ["styled", "Стилевых"],
+        ["styledShare", "ДоляСтилевых"],
+        ["difference", "РазницаНаправлений"],
+        ["styleDirection", "ИсходноеНаправление"],
+        ["status", "ИтоговыйСтатус"],
+        ["rosterUrl", "СсылкаРостера"],
+        ["championshipUrl", "СсылкаЧемпионата"]
+    ];
+
+    function escapeCsv(value) {
+        if (value === null || value === undefined) {
+            return "";
+        }
+
+        let text = value;
+
+        if (typeof text === "number") {
+            text = String(text).replace(".", ",");
+        }
+
+        text = String(text);
+
+        if (/[;"\r\n]/.test(text)) {
+            text = '"' + text.replace(/"/g, '""') + '"';
+        }
+
+        return text;
+    }
+
+    const csv = [
+        csvColumns.map(column => column[1]).join(";"),
+        ...directory.map(team =>
+            csvColumns
+                .map(([key]) => escapeCsv(team[key]))
+                .join(";")
+        )
+    ].join("\r\n");
+
+    // ==========================================
+    // ШАГ 9. ПРЕДЛОЖЕНИЕ СКАЧАТЬ CSV
+    // ==========================================
+
+    const confirmation =
+        `Сбор федерации ${FEDERATION_ID} завершён.\n\n` +
+        `Команд найдено: ${teams.length}\n` +
+        `Успешно обработано: ${directory.length}\n` +
+        `Ошибок: ${errors.length}\n\n` +
+        "Скачать CSV-справочник?";
+
+    if (confirm(confirmation)) {
+        const blob = new Blob(
+            ["\uFEFF" + csv],
+            { type: "text/csv;charset=utf-8;" }
+        );
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download =
+            `VSOL_Federation_${FEDERATION_ID}_Style_Directory.csv`;
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        console.log("CSV сформирован и отправлен на скачивание.");
+    } else {
+        console.log("Скачивание CSV отменено.");
+    }
+
+})();

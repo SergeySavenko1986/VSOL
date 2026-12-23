@@ -1,0 +1,158 @@
+
+(() => {
+    const teams = window.VSOL_STYLE_DIRECTORY;
+
+    // ==========================================
+    // НАСТРОЙКИ
+    // ==========================================
+
+    const divisions = [
+        { key: "D1", title: "D1", count: 16 },
+        { key: "D2", title: "D2", count: 16 },
+        { key: "D3-A", title: "D3-А", count: 16 },
+        { key: "D3-B", title: "D3-B", count: 16 },
+        { key: "КЛК", title: "КЛК", count: 10 }
+    ];
+
+    const symbols = {
+        "Дождь": "🌧️",
+        "Солнце": "☀️",
+        "Нейтральная": "⛅",
+        "Перерег": "?"
+    };
+
+    const smallNameLength = 17;
+
+    // ==========================================
+    // ПОДГОТОВКА ДИВИЗИОНОВ
+    // ==========================================
+
+    const groups = {};
+
+    for (const division of divisions) {
+        groups[division.key] = teams
+            .filter(team => team.division === division.key)
+            .sort((a, b) => a.place - b.place);
+
+        if (groups[division.key].length !== division.count) {
+            console.warn(
+                `Количество команд в ${division.key}:`,
+                groups[division.key].length,
+                "Ожидалось:",
+                division.count
+            );
+        }
+    }
+
+    // ==========================================
+    // ПРОВЕРКА ДАННЫХ
+    // ==========================================
+
+    const errors = [];
+
+    for (const division of divisions) {
+        const list = groups[division.key];
+
+        for (const team of list) {
+            if (!Number.isInteger(team.place)) {
+                errors.push(`${team.team}: нет места`);
+            }
+
+            if (!symbols[team.status]) {
+                errors.push(
+                    `${team.team}: неизвестный статус ${team.status}`
+                );
+            }
+        }
+    }
+
+    if (teams.length !== 74) {
+        errors.push(`В справочнике ${teams.length} команд вместо 74`);
+    }
+
+    if (errors.length) {
+        console.error("Ошибки данных:", errors);
+        return;
+    }
+
+    // ==========================================
+    // ФОРМАТИРОВАНИЕ НАЗВАНИЙ
+    // ==========================================
+
+    function formatName(team) {
+        const name = team.team;
+
+        return name.length > smallNameLength
+            ? `[small]${name}[/small]`
+            : name;
+    }
+
+    function teamCells(team) {
+        if (!team) {
+            return "[td][/td][td][/td]";
+        }
+
+        return `[td]${formatName(team)}[/td][td]${symbols[team.status]}[/td]`;
+    }
+
+    // ==========================================
+    // ГЕНЕРАЦИЯ BBCode
+    // ==========================================
+
+    const output = [];
+
+    output.push("[table width = 100% border=0]");
+
+    output.push(
+        "[tr]" +
+        "[th]№[/th]" +
+        divisions.map(division =>
+            `[th]${division.title}[/th][th][/th][th][/th]`
+        ).join("") +
+        "[/tr]"
+    );
+
+    for (let place = 1; place <= 16; place++) {
+        let row = `[tr][th]${place}[/th]`;
+
+        for (const division of divisions) {
+            const team = groups[division.key]
+                .find(item => item.place === place);
+
+            row += teamCells(team);
+            row += "[th][/th]";
+        }
+
+        row += "[/tr]";
+        output.push(row);
+    }
+
+    output.push("[/table]");
+
+    const bbcode = output.join("\n");
+
+    console.log("=== BBCode для новости ===");
+    console.log(bbcode);
+
+    if (typeof copy === "function") {
+        copy(bbcode);
+        console.log("BBCode скопирован в буфер обмена.");
+    } else {
+        console.warn("Автокопирование недоступно.");
+    }
+
+    // ==========================================
+    // КОНТРОЛЬНАЯ СВОДКА
+    // ==========================================
+
+    console.table(
+        divisions.map(division => ({
+            Дивизион: division.title,
+            Команд: groups[division.key].length,
+            ПервоеМесто: groups[division.key][0]?.team,
+            ПоследнееМесто: groups[division.key].at(-1)?.team
+        }))
+    );
+
+    console.log("Генерация завершена. Всего команд:", teams.length);
+})();
