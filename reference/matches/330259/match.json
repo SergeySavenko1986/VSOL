@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "2.0.0",
   "source": {
     "provider": "VirtualSoccer",
     "url": "https://www.virtualsoccer.ru/viewmatch.php?day=26665&match_id=330259",
@@ -1957,7 +1957,22 @@
         "offside": 1,
         "penalty_taker_change": 2
       },
-      "note": "The reference fixture has been migrated to the v2 envelope. This migration standardizes existing extracted source records; it does not claim that every DOM node in the original HTML has already been archived."
+      "note": "The reference fixture has been migrated to the v2 envelope. This migration standardizes existing extracted source records; it does not claim that every DOM node in the original HTML has already been archived.",
+      "schema_version": "2.0.0",
+      "top_level_event_fields": [
+        "event_id",
+        "sequence",
+        "event_type",
+        "minute",
+        "added_time",
+        "display_minute",
+        "team_id",
+        "player_id",
+        "related_player_id",
+        "related_event_ids",
+        "details",
+        "source_records"
+      ]
     }
   },
   "team_statistics": [
