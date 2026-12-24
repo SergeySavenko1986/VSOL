@@ -34,7 +34,12 @@
 
   function playerLinks(node) {
     if (!node) return [];
-    return Array.from(node.querySelectorAll('a[href*="player.php?num="]')).map(a => {
+    const anchors = [];
+    if (node.nodeType === 1 && node.matches && node.matches('a[href*="player.php?num="]')) {
+      anchors.push(node);
+    }
+    anchors.push(...Array.from(node.querySelectorAll('a[href*="player.php?num="]')));
+    return anchors.map(a => {
       const href = a.getAttribute("href") || "";
       const id = Number((href.match(/[?&]num=(\d+)/) || [])[1]);
       return { player_id: Number.isFinite(id) && id > 0 ? id : null, name: cleanText(a) };
