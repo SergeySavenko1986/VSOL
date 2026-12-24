@@ -216,7 +216,7 @@
       '[color=#00BF00][b]C[/b][/color] - супер',
       '[color=#0000bF][b]О[/b][/color] - отдых',
       '[color=#FF0000][b]*[/b][/color] - автосостав'
-    ].join('\\n');
+    ].join('\n');
   }
 
   async function main() {
