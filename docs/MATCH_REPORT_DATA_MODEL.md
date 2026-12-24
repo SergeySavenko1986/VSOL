@@ -652,3 +652,54 @@ ID взяты из ссылок player.php?num=... и/или индексов RM
 
 Полный HTML-документ в JSON не дублируется. Хранятся только извлечённые исходные записи и минимальные необходимые фрагменты. Перед сохранением любых фрагментов обязательно удалять cookies, session IDs, токены авторизации, учётные данные чата и посторонние данные сессии. Это позволяет аудировать и повторно нормализовать матч без хранения приватной сессии и без копирования всей страницы.
 
+## 17. Канонический контракт события schema v2
+
+Эталонный `match.json` переведён на единый контракт событий v2. Каждый элемент `events[]` имеет одинаковые верхнеуровневые ключи:
+
+```json
+{
+  "event_id": "330259-e001",
+  "sequence": 1,
+  "event_type": "foul",
+  "minute": 10,
+  "added_time": 0,
+  "display_minute": "10",
+  "team_id": 330,
+  "player_id": 6433589,
+  "related_player_id": 7045727,
+  "related_event_ids": ["330259-e002"],
+  "details": {
+    "player_role": "offender",
+    "related_player_role": "fouled_player"
+  },
+  "source_records": []
+}
+```
+
+### Правила полей
+
+- `minute`, `added_time`, `display_minute`: для обычной минуты added_time=0; для добавленного времени хранить базовую минуту и добавку отдельно; если минута не указана, все три поля null.
+- `team_id`, `player_id`, `related_player_id`: числовой ID или null.
+- `related_event_ids`: всегда массив строк; пустой массив при отсутствии связей.
+- `details`: всегда объект; все специфические для события поля располагаются здесь.
+- `source_records`: всегда массив полных исходных записей.
+- `sequence`: порядок в итоговом массиве, не игровая минута и не замена source_sequence.
+
+### Source record
+
+Каждая запись имеет поля `source_record_id`, `source_type`, `selector`, `source_index`, `source_sequence`, `raw_title_attribute`, `raw_text`, `attributes`. Неизвестные исходные атрибуты помещать в `attributes`, не отбрасывать.
+
+### Details по типам
+
+Удары: `shot_result`, `accumulation_percent`, `distance`, `passer_player_id`.
+
+Замены: `incoming_player_id`, `outgoing_player_id`, `substitution_group_id`.
+
+Карточки: `card_kind`, `dismissal`; вторую жёлтую хранить как `second_yellow`, прямое удаление — как `red_card`.
+
+Травмы: `injury_kind`, `duration_matches`, `left_team_short`.
+
+Серия пенальти: отдельные `penalty_attempt`, с `attempt_number`, `result`, `score_after_attempt`, `is_shootout=true`; номер попытки не является игровой минутой.
+
+Связанные события задаются только через `related_event_ids`. Поля, специфичные для одного типа события, не должны появляться на верхнем уровне.
+
