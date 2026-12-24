@@ -106,8 +106,8 @@
     return {
       firstName,
       secondName,
-      firstAuto: /\\*/.test(afterFirst),
-      secondAuto: /^\\s*(?:\\([^)]*\\))?\\s*\\*/.test(afterSecond)
+      firstAuto: /\*/.test(afterFirst),
+      secondAuto: /^\s*(?:\([^)]*\))?\s*\*/.test(afterSecond)
     };
   }
 
