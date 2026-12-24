@@ -165,8 +165,8 @@
       );
 
       const details = { raw_event_text: text };
-      if (player) details.player_name = player;
-      if (related) details.related_player_name = related;
+      if (player && !["tactical_change"].includes(type)) details.player_name = player;
+      if (related && !["tactical_change"].includes(type)) details.related_player_name = related;
       if (type === "shot") {
         details.shot_result = /в створ/i.test(text) ? "on_target" : (/мимо/i.test(text) ? "off_target" : null);
       }
@@ -198,8 +198,8 @@
         matchId, events.length + 1, type, time, laneTeam(marker, options),
         playerId, relatedPlayerId, details, source
       );
-      if (player) event.details.player_name = player;
-      if (related) event.details.related_player_name = related;
+      if (player && type !== "tactical_change") event.details.player_name = player;
+      if (related && type !== "tactical_change") event.details.related_player_name = related;
       events.push(event);
     });
     return { events, unmatched_source_records: unmatched, diagnostics, marker_count: markers.length };
@@ -401,6 +401,8 @@
     if (!typeCompatible || eventMinuteKey(a) !== eventMinuteKey(b)) return false;
     if (a.team_id != null && b.team_id != null && a.team_id !== b.team_id) return false;
     if (a.player_id != null && b.player_id != null && a.player_id !== b.player_id) return false;
+    if (a.details.player_name && b.details.player_name && a.details.player_name !== b.details.player_name) return false;
+    if (a.details.related_player_name && b.details.related_player_name && a.details.related_player_name !== b.details.related_player_name) return false;
     if (a.player_id != null && b.related_player_id != null && a.player_id !== b.related_player_id) return false;
     if (b.player_id != null && a.related_player_id != null && b.player_id !== a.related_player_id) return false;
     if (a.event_type === "substitution") {
