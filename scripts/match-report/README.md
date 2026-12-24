@@ -1,6 +1,6 @@
 # VirtualSoccer match report parser
 
-Current implementation: `match-report-parser.js` (prototype 0.2.0).
+Current implementation: `match-report-parser.js` (prototype 0.3.0; partial extraction output schema 1.0.0; normalized event envelope v2).
 
 ## Browser usage
 
@@ -32,10 +32,11 @@ For another match, change `matchId`, `homeTeamId`, and `awayTeamId`. If team IDs
 - `reconcileSources(graph, chronicle, roster, options)` — joins source representations conservatively.
 - `parseMatchReport(html, options)` — runs all three extractors and reconciliation.
 
-## Important limitations of prototype 0.2.0
+## Output contract and important limitations of prototype 0.3.0
 
+- `parseMatchReport()` returns a **partial extraction result**, not a complete `reference/matches/<id>/match.json` object. Its root metadata is `result_type: "partial_extraction"`, `output_schema_version: "1.0.0"`, `event_schema_version: "2.0.0"`, and `parser_version`. The full match JSON uses its own root `schema_version` (currently `2.0.0`); these version fields are not interchangeable.
 - The parser extracts the team strength-change breakdown for matches where numeric `#pnts_1` / `#pnts_2` handlers are present. Friendly matches may show only a text notice and no numeric breakdown.
-- This version still does not parse the complete `RMp` / `jRMp` player objects or the full match passport/statistics/settings sections.
+- This version still does not parse the complete `RMp` / `jRMp` player objects or the full match passport/statistics/settings sections, and does not assemble the complete root structure of the reference `match.json`.
 - Timeline player names are retained, but player IDs may remain null where the graph title does not expose IDs.
 - Team assignment on the graph uses the vertical lane and requires `homeTeamId` / `awayTeamId`.
 - Chronicle rows with blank minute/team cells keep those values null. No neighboring value is copied.
@@ -46,7 +47,7 @@ For another match, change `matchId`, `homeTeamId`, and `awayTeamId`. If team IDs
 
 ## Next validation steps
 
-Expand the fixture set to cover more match types and HTML variants; compare extracted source records with independently verified match data; then extend parsing to the remaining passport, statistics, settings and player-object sections. Promote parser output into reference match JSON only after the relevant fields have been checked.
+Expand the fixture set to cover more match types and HTML variants; compare extracted source records with independently verified match data; then extend parsing to the remaining passport, statistics, settings and player-object sections. Promote parser output into reference match JSON only after the relevant fields have been checked and the partial extraction result has been assembled into the full `match.json` contract.
 
 ## Browser fixture regression runner
 
