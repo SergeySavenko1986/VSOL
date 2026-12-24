@@ -77,6 +77,148 @@
     };
   }
 
+
+  function findReportHeader(doc, teamA, teamB) {
+    const candidates = [...doc.querySelectorAll('h1,h2,h3,td,div,p,span,strong,b')]
+      .concat(doc.body ? [doc.body] : [])
+      .map(element => normalize(element.textContent))
+      .filter(text => text.includes(teamA) && text.includes(teamB))
+      .sort((a, b) => a.length - b.length);
+
+    return candidates[0] || '';
+  }
+
+  function parseReportOrder(header, teamA, teamB) {
+    const indexA = header.indexOf(teamA);
+    const indexB = header.indexOf(teamB);
+
+    if (indexA < 0 || indexB < 0 || indexA === indexB) return null;
+
+    const firstIsA = indexA < indexB;
+    const firstName = firstIsA ? teamA : teamB;
+    const secondName = firstIsA ? teamB : teamA;
+    const firstIndex = firstIsA ? indexA : indexB;
+    const secondIndex = firstIsA ? indexB : indexA;
+
+    const afterFirst = header.slice(firstIndex + firstName.length, secondIndex);
+    const afterSecond = header.slice(secondIndex + secondName.length);
+
+    return {
+      firstName,
+      secondName,
+      firstAuto: /\\*/.test(afterFirst),
+      secondAuto: /^\\s*(?:\\([^)]*\\))?\\s*\\*/.test(afterSecond)
+    };
+  }
+
+  function parseSetting(value) {
+    const setting = normalize(value).toLowerCase();
+    return {
+      value: setting,
+      super: setting === 'супер',
+      rest: setting === 'отдых'
+    };
+  }
+
+  async function enrichMatch(match) {
+    const url = `${BASE_URL}viewmatch.php?day=${match.day}&match_id=${match.matchId}`;
+    const response = await fetch(url, { credentials: 'same-origin' });
+    if (!response.ok) throw new Error(`Матч ${match.matchId}: HTTP ${response.status}`);
+
+    const html = await response.text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+
+    const settingsLabel = [...doc.querySelectorAll('td')].find(cell =>
+      normalize(cell.textContent) === 'Настрой на игру'
+    );
+    const settingsRow = settingsLabel?.closest('tr');
+    const cells = settingsRow ? [...settingsRow.querySelectorAll('td')] : [];
+
+    if (cells.length < 3) {
+      throw new Error(`Матч ${match.matchId}: не найдена строка с двумя настройками`);
+    }
+
+    const header = findReportHeader(doc, match.home.name, match.away.name);
+    const order = parseReportOrder(header, match.home.name, match.away.name);
+
+    if (!order) {
+      throw new Error(`Матч ${match.matchId}: не удалось определить порядок команд в заголовке. Заголовок: ${header || 'не найден'}`);
+    }
+
+    const firstSetting = parseSetting(cells[0].textContent);
+    const secondSetting = parseSetting(cells[2].textContent);
+    const byName = {
+      [order.firstName]: firstSetting,
+      [order.secondName]: secondSetting
+    };
+    const autoByName = {
+      [order.firstName]: order.firstAuto,
+      [order.secondName]: order.secondAuto
+    };
+
+    for (const team of [match.home, match.away]) {
+      team.status = {
+        ...byName[team.name],
+        autoLineup: !!autoByName[team.name]
+      };
+    }
+
+    match.report = {
+      url,
+      header,
+      reportOrder: [order.firstName, order.secondName],
+      settings: [firstSetting.value, secondSetting.value]
+    };
+
+    return match;
+  }
+
+  function formatTeam(team) {
+    const status = team.status || {};
+    let result = status.autoLineup
+      ? `${team.name} [color=#FF0000][b]*[/b][/color]`
+      : team.name;
+
+    if (status.super) result += ' [color=#00BF00][b]C[/b][/color]';
+    if (status.rest) result += ' [color=#0000bF][b]О[/b][/color]';
+
+    if (team.isWinner) result = result.replace(team.name, `[b]${team.name}[/b]`);
+    return `[color=000000]${result}`;
+  }
+
+  function generateBBCode(data) {
+    const stageTitle = {
+      5: '1/16',
+      6: '1/8',
+      7: '1/4',
+      8: 'Финальные стадии'
+    }[data.tour] || data.stage;
+
+    const rows = data.matches.map(match => {
+      const home = formatTeam(match.home);
+      const away = formatTeam(match.away);
+      let score = `${match.home.score}-${match.away.score}`;
+
+      if (match.home.penalties !== null || match.away.penalties !== null) {
+        score += `(${match.home.penalties ?? 0}-${match.away.penalties ?? 0})`;
+      }
+
+      return `[tr][td]${home}[/td][td]${away}[/td][td][color=000000]${score}[/td][/tr]`;
+    });
+
+    return [
+      `[color=#0000bF][b]КУБОК СТРАНЫ. ${stageTitle}[/b][/color]`,
+      '',
+      '[table width=50% valign=top align=center border=0]',
+      ...rows,
+      '[/table]',
+      '[color=000000]',
+      '[color=#00BF00][b]C[/b][/color] - супер',
+      '[color=#0000bF][b]О[/b][/color] - отдых',
+      '[color=#FF0000][b]*[/b][/color] - автосостав'
+    ].join('\\n');
+  }
+
   async function main() {
     if (!Number.isInteger(CONFIG.tournamentId) || !Number.isInteger(CONFIG.tour)) {
       throw new Error('Проверьте CONFIG: tournamentId и tour должны быть числами.');
@@ -129,6 +271,15 @@
     }
 
     const matches = [...selectedColumn.querySelectorAll('.cup-bracket-match')].map(parseMatch);
+    const enrichmentErrors = [];
+
+    for (const match of matches.filter(item => !item.error)) {
+      try {
+        await enrichMatch(match);
+      } catch (error) {
+        enrichmentErrors.push({ matchId: match.matchId, error: error.message });
+      }
+    }
     const errors = matches.filter(match => match.error);
     const validMatches = matches.filter(match => !match.error);
 
@@ -140,14 +291,24 @@
       parsedAt: new Date().toISOString(),
       matchCount: validMatches.length,
       matches: validMatches,
+      enrichmentErrors,
       errors,
       diagnostics: {
         stageHeadings: headings,
         selectedColumnIndex: stageIndex,
         bracketColumns: bracketColumns.length,
-        statusFlags: 'C / О / * пока не определяются этим этапом парсера'
+        statusFlags: 'C / О / * извлекаются из отчётов матчей',
       }
     };
+
+    if (enrichmentErrors.length === 0 && validMatches.length > 0) {
+      data.bbcode = generateBBCode(data);
+      window.COUNTRY_CUP_BBCODE = data.bbcode;
+      console.log('[Кубок страны] BBCode сформирован. Скопируйте window.COUNTRY_CUP_BBCODE');
+      console.log(data.bbcode);
+    } else {
+      console.warn('[Кубок страны] BBCode не сформирован: есть ошибки извлечения настроек/автосоставов.', enrichmentErrors);
+    }
 
     window.COUNTRY_CUP_DATA = data;
     console.log('[Кубок страны] Данные сохранены в window.COUNTRY_CUP_DATA');
