@@ -3735,5 +3735,16 @@
         "raw_constructor_arguments": "11679879,\"Али Сасанхах\",\"S9\",\"RM\",\"RF\",19,\"И\",\"\",\"\",\"\",49,0,117,2,0,0,100,30,0,-1,0,0,\"0.0\",0,0,0,0,0,0,2,0,4,7,0,0,0,0,0,0,0,null,0"
       }
     }
-  ]
+  ],
+  "source_archive": {
+    "format_version": "1.0",
+    "storage_policy": "embedded_source_records",
+    "raw_html_document_stored": false,
+    "event_records_path": "events[].source_records",
+    "unmatched_records_path": "unmatched_source_records",
+    "roster_annotations_path": "unmatched_source_records (source_type=roster_annotation) or linked event source_records",
+    "preservation": "Preserve extracted raw title attributes, raw text, source selector, source index/sequence, and relevant original attributes. Preserve sanitized raw HTML fragments only when plain text/attributes cannot represent the source structure (for example grouped substitutions).",
+    "security": "Never store cookies, session identifiers, authentication tokens, chat credentials, or unrelated personal/account data. Sanitize any raw HTML fragment before embedding it.",
+    "note": "The complete HTML document is not duplicated inside match.json. The JSON stores the extracted source records needed to audit and re-normalize events."
+  }
 }
