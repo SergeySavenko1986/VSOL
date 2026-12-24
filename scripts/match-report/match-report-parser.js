@@ -6,7 +6,7 @@
 (function (root) {
   "use strict";
 
-  const VERSION = "0.1.0";
+  const VERSION = "0.2.0";
   const EVENT_TYPES = new Set([
     "goal", "shot", "foul", "free_kick_awarded", "corner",
     "yellow_card", "second_yellow", "red_card", "substitution",
@@ -509,7 +509,7 @@
     if (!body) return null;
     const showPart = chainedShow ? '(?:\\.show\\(\\))?' : '';
     const re = new RegExp('\\$\\("#' + selector + '"\\)' + showPart +
-      '\\.html\\("<b>([+-]?\\d+(?:\\.\\d+)?)<\\\\/b>"\\)');
+      '\\.html\\("<b>([+-]?\\d+(?:\\.\\d+)?)<\\/b>"\\)');
     const match = body.match(re);
     return match ? Number(match[1]) : null;
   }
