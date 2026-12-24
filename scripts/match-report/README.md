@@ -1,6 +1,6 @@
 # VirtualSoccer match report parser
 
-Current implementation: `match-report-parser.js` (prototype 0.1.0).
+Current implementation: `match-report-parser.js` (prototype 0.2.0).
 
 ## Browser usage
 
@@ -28,12 +28,14 @@ For another match, change `matchId`, `homeTeamId`, and `awayTeamId`. If team IDs
 - `parseTimelineGraph(doc, options)` — reads `.qh[title]` markers from the graph.
 - `parseEventChronicle(doc, options)` — reads the rows below the «Хроника событий» heading.
 - `parseRosterAnnotations(doc, options)` — reads card and injury icons from player rows.
+- `parseTeamStrengthChangeBreakdown(doc, options)` — reads both teams’ numeric strength modifiers from the `#pnts_1` / `#pnts_2` click handlers and actual plus/minus counters from the match header.
 - `reconcileSources(graph, chronicle, roster, options)` — joins source representations conservatively.
 - `parseMatchReport(html, options)` — runs all three extractors and reconciliation.
 
-## Important limitations of prototype 0.1.0
+## Important limitations of prototype 0.2.0
 
-- This first pass extracts event data and roster annotations; it does not yet parse the complete `RMp` / `jRMp` player objects or the full match passport/statistics/settings sections.
+- The parser now extracts the team strength-change breakdown for matches where numeric `#pnts_1` / `#pnts_2` handlers are present. Friendly matches may show only a text notice and no numeric breakdown.
+- This pass still does not parse the complete `RMp` / `jRMp` player objects or the full match passport/statistics/settings sections.
 - Timeline player names are retained, but player IDs may remain null where the graph title does not expose IDs.
 - Team assignment on the graph uses the vertical lane and requires `homeTeamId` / `awayTeamId`.
 - Chronicle rows with blank minute/team cells keep those values null. No neighboring value is copied.
@@ -53,7 +55,7 @@ A browser-only regression runner is available at `test-fixtures.browser.js`.
 1. Open any VirtualSoccer page where DevTools is available.
 2. Load/paste `match-report-parser.js` into the page context.
 3. Load/paste `test-fixtures.browser.js`.
-4. The runner fetches the five repository fixtures as text, parses them with the prototype, and prints a `console.table` summary.
+4. The runner fetches the five repository fixtures as text, parses them with the prototype, checks the team breakdown on four competitive-match fixtures, verifies that the friendly fixture has no numeric breakdown, and prints a `console.table` summary.
 5. It throws on failed schema, injury, second-yellow-dismissal, or shootout assertions.
 
 The runner is intended for a browser because the parser uses the native `DOMParser`. A Node.js runtime without a DOM implementation cannot execute this parser as-is.
