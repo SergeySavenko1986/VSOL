@@ -1,0 +1,23 @@
+[color=#0000bF][b]КУБОК СТРАНЫ. 1/16[/b][/color]
+
+[table width=50% valign=top align=center border=0]
+[tr][td][color=000000]Гуантанамо[/td][td][color=000000][b]Баракоа[/b][/td][td][color=000000]0-3[/td][/tr]
+[tr][td][color=000000]Гуане[/td][td][color=000000][b]Гальехо[/b][/td][td][color=000000]0-0(1-3)[/td][/tr]
+[tr][td][color=000000]Гранма[/td][td][color=000000][b]Азукарерос[/b] [color=#FF0000][b]*[/b][/color][/td][td][color=000000]0-0(1-3)[/td][/tr]
+[tr][td][color=000000]Серро[/td][td][color=000000][b]Морон[/b][/td][td][color=000000]0-4[/td][/tr]
+[tr][td][color=000000]Ховельянос[/td][td][color=000000][b]Лас-Тунас[/b][/td][td][color=000000]0-4[/td][/tr]
+[tr][td][color=000000]Уракан[/td][td][color=000000][b]Сантьяго-де-Куба[/b][/td][td][color=000000]0-3[/td][/tr]
+[tr][td][color=000000]Камагуэй[/td][td][color=000000][b]Ла-Гавана[/b][/td][td][color=000000]0-3[/td][/tr]
+[tr][td][color=000000]Моа[/td][td][color=000000][b]Вилья-Клара[/b][/td][td][color=000000]1-2[/td][/tr]
+[tr][td][color=000000]Депортиво Эспаньол[/td][td][color=000000][b]Испано Америка[/b][/td][td][color=000000]0-6[/td][/tr]
+[tr][td][color=000000][b]Сьенфуэгос[/b][/td][td][color=000000]Флорида[/td][td][color=000000]1-1(3-1)[/td][/tr]
+[tr][td][color=000000]Сьего-де-Авила[/td][td][color=000000][b]Пинар-дель-Рио[/b][/td][td][color=000000]0-5[/td][/tr]
+[tr][td][color=000000]Банес [color=#FF0000][b]*[/b][/color][/td][td][color=000000][b]Хесус-Менендес[/b][/td][td][color=000000]0-5[/td][/tr]
+[tr][td][color=000000]Фортуна[/td][td][color=000000][b]Артемиса[/b][/td][td][color=000000]0-2[/td][/tr]
+[tr][td][color=000000]Эсмеральда[/td][td][color=000000][b]Мансанилло[/b][/td][td][color=000000]0-1[/td][/tr]
+[tr][td][color=000000]Сан-Кристобаль[/td][td][color=000000][b]Виньялес[/b][/td][td][color=000000]0-5[/td][/tr]
+[tr][td][color=000000]Сьюдад-де-ла-Гавана[/td][td][color=000000][b]Кабайгуан[/b][/td][td][color=000000]1-2[/td][/tr][/table]
+[color=000000]
+[color=#00BF00][b]C[/b][/color] - супер
+[color=#0000bF][b]О[/b][/color] - отдых
+[color=#FF0000][b]*[/b][/color] - автосостав
