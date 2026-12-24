@@ -63,25 +63,43 @@
     }
   },
   "event_model": {
-    "principles": [
-      "One normalized record per real-world match incident.",
-      "Keep every original representation in source_records; do not concatenate the timeline and chronicle as separate incidents when they describe the same event.",
-      "Do not infer a minute for chronicle rows that do not display one.",
-      "Added time is stored separately from minute.",
-      "Fouls and awarded free kicks are distinct events linked by related_event_id.",
-      "The five substitutions at minute 70 are separate events sharing substitution_group_id.",
-      "The two corner markers at minute 63 are two distinct events.",
-      "A .injshp marker means foul plus fouled player, not an injury."
+    "schema_version": "2.0",
+    "description": "Unified event envelope. Every event has the same top-level keys; event-specific values live in details.",
+    "ordering": "sequence is the stable order in the events array, not a substitute for minute or source_sequence.",
+    "minute_policy": "minute is null when the source has no match minute. added_time is null when minute is null; otherwise 0 when no added time is shown.",
+    "participant_policy": "team_id, player_id, and related_player_id are numeric IDs or null. Roles and other participant semantics belong in details.",
+    "relationship_policy": "related_event_ids is always an array of event_id values; do not infer relationships from matching minute alone.",
+    "source_policy": "source_records is always an array of complete extracted source record objects. Unmatched records belong at root unmatched_source_records.",
+    "details_policy": "details is always an object. Use event-type-specific properties here; do not add new event-specific top-level keys.",
+    "supported_event_types": [
+      "goal",
+      "shot",
+      "foul",
+      "free_kick_awarded",
+      "corner",
+      "yellow_card",
+      "second_yellow",
+      "red_card",
+      "substitution",
+      "offside",
+      "tactical_change",
+      "aggression_change",
+      "penalty_taker_change",
+      "injury",
+      "penalty_awarded",
+      "penalty_attempt",
+      "unknown"
     ],
-    "team_lane_mapping": {
-      "home_team_id": 15173,
-      "away_team_id": 330,
-      "top_lane": "home",
-      "bottom_lane": "away",
-      "note": "Derived from this fixture's graph geometry and cross-checked against roster/player IDs; pixel coordinates are template-specific."
-    },
-    "player_id_policy": "Player IDs are primary identifiers; names are display values.",
-    "chronicle_policy": "Chronicle row indexes are zero-based within the event table after the header; raw_text is the authoritative preserved text. Rows with blank minute cells retain minute=null."
+    "source_record_fields": [
+      "source_record_id",
+      "source_type",
+      "selector",
+      "source_index",
+      "source_sequence",
+      "raw_title_attribute",
+      "raw_text",
+      "attributes"
+    ]
   },
   "team_settings": {
     "initial": [
@@ -204,6 +222,7 @@
   "events": [
     {
       "event_id": "330259-e001",
+      "sequence": 1,
       "event_type": "foul",
       "minute": 10,
       "added_time": 0,
@@ -211,96 +230,141 @@
       "team_id": 330,
       "player_id": 6433589,
       "related_player_id": 7045727,
-      "player_role": "offender",
-      "related_player_role": "fouled_player",
+      "related_event_ids": [
+        "330259-e002"
+      ],
+      "details": {
+        "player_role": "offender",
+        "related_player_role": "fouled_player"
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e001-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 7,
-          "raw_title_attribute": "10 мин, сфолил &lt;b&gt;Амин Талал Маджи&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Ита Лота Фалло&lt;/b&gt;"
+          "source_index": 7,
+          "source_sequence": null,
+          "raw_title_attribute": "10 мин, сфолил &lt;b&gt;Амин Талал Маджи&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Ита Лота Фалло&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
-      ],
-      "related_event_id": "330259-e002"
+      ]
     },
     {
       "event_id": "330259-e002",
+      "sequence": 2,
       "event_type": "free_kick_awarded",
       "minute": 10,
       "added_time": 0,
       "display_minute": "10",
       "team_id": 15173,
       "player_id": 6893152,
-      "related_event_id": "330259-e001",
+      "related_player_id": null,
+      "related_event_ids": [
+        "330259-e001"
+      ],
+      "details": {},
       "source_records": [
         {
+          "source_record_id": "330259-e002-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 8,
-          "raw_title_attribute": "10 мин, штрафной&lt;br /&gt;&lt;b&gt;Ричард Грант&lt;/b&gt;"
+          "source_index": 8,
+          "source_sequence": null,
+          "raw_title_attribute": "10 мин, штрафной&lt;br /&gt;&lt;b&gt;Ричард Грант&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e032",
+      "sequence": 3,
       "event_type": "yellow_card",
       "minute": 10,
       "added_time": 0,
       "display_minute": "10",
       "team_id": 330,
       "player_id": 6433589,
+      "related_player_id": null,
+      "related_event_ids": [],
+      "details": {},
       "source_records": [
         {
+          "source_record_id": "330259-e032-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 39,
-          "raw_title_attribute": "10 мин.&lt;br /&gt;&lt;b&gt;Амин Талал Маджи&lt;/b&gt;&lt;br /&gt;желтая карточка"
+          "source_index": 39,
+          "source_sequence": null,
+          "raw_title_attribute": "10 мин.&lt;br /&gt;&lt;b&gt;Амин Талал Маджи&lt;/b&gt;&lt;br /&gt;желтая карточка",
+          "raw_text": null,
+          "attributes": {}
         },
         {
+          "source_record_id": "330259-e032-src-02",
           "source_type": "event_chronicle",
           "selector": "table row",
-          "chronicle_row_index": 1,
+          "source_index": 1,
+          "source_sequence": 1,
+          "raw_title_attribute": null,
           "raw_text": "10 Ричмонд Киккерс Амин Талал Маджи получает желтую карточку",
-          "chronicle_sequence": 1
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e017",
+      "sequence": 4,
       "event_type": "corner",
       "minute": 19,
       "added_time": 0,
       "display_minute": "19",
       "team_id": 15173,
       "player_id": 7045727,
+      "related_player_id": null,
+      "related_event_ids": [],
+      "details": {},
       "source_records": [
         {
+          "source_record_id": "330259-e017-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 9,
-          "raw_title_attribute": "19 мин, угловой&lt;br /&gt;&lt;b&gt;Ита Лота Фалло&lt;/b&gt;"
+          "source_index": 9,
+          "source_sequence": null,
+          "raw_title_attribute": "19 мин, угловой&lt;br /&gt;&lt;b&gt;Ита Лота Фалло&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e018",
+      "sequence": 5,
       "event_type": "corner",
       "minute": 28,
       "added_time": 0,
       "display_minute": "28",
       "team_id": 330,
       "player_id": 6484036,
+      "related_player_id": null,
+      "related_event_ids": [],
+      "details": {},
       "source_records": [
         {
+          "source_record_id": "330259-e018-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 10,
-          "raw_title_attribute": "28 мин, угловой&lt;br /&gt;&lt;b&gt;Кваси Донсу&lt;/b&gt;"
+          "source_index": 10,
+          "source_sequence": null,
+          "raw_title_attribute": "28 мин, угловой&lt;br /&gt;&lt;b&gt;Кваси Донсу&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e003",
+      "sequence": 6,
       "event_type": "foul",
       "minute": 43,
       "added_time": 0,
@@ -308,38 +372,56 @@
       "team_id": 330,
       "player_id": 6274851,
       "related_player_id": 9409992,
-      "player_role": "offender",
-      "related_player_role": "fouled_player",
+      "related_event_ids": [
+        "330259-e004"
+      ],
+      "details": {
+        "player_role": "offender",
+        "related_player_role": "fouled_player"
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e003-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 11,
-          "raw_title_attribute": "43 мин, сфолил &lt;b&gt;Мэттью Олосунде&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Татсафон Сисук&lt;/b&gt;"
+          "source_index": 11,
+          "source_sequence": null,
+          "raw_title_attribute": "43 мин, сфолил &lt;b&gt;Мэттью Олосунде&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Татсафон Сисук&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
-      ],
-      "related_event_id": "330259-e004"
+      ]
     },
     {
       "event_id": "330259-e004",
+      "sequence": 7,
       "event_type": "free_kick_awarded",
       "minute": 43,
       "added_time": 0,
       "display_minute": "43",
       "team_id": 15173,
       "player_id": 6893152,
-      "related_event_id": "330259-e003",
+      "related_player_id": null,
+      "related_event_ids": [
+        "330259-e003"
+      ],
+      "details": {},
       "source_records": [
         {
+          "source_record_id": "330259-e004-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 12,
-          "raw_title_attribute": "43 мин, штрафной&lt;br /&gt;&lt;b&gt;Ричард Грант&lt;/b&gt;"
+          "source_index": 12,
+          "source_sequence": null,
+          "raw_title_attribute": "43 мин, штрафной&lt;br /&gt;&lt;b&gt;Ричард Грант&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e005",
+      "sequence": 8,
       "event_type": "foul",
       "minute": 48,
       "added_time": 0,
@@ -347,38 +429,56 @@
       "team_id": 15173,
       "player_id": 11467326,
       "related_player_id": 6697070,
-      "player_role": "offender",
-      "related_player_role": "fouled_player",
+      "related_event_ids": [
+        "330259-e006"
+      ],
+      "details": {
+        "player_role": "offender",
+        "related_player_role": "fouled_player"
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e005-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 13,
-          "raw_title_attribute": "48 мин, сфолил &lt;b&gt;Седу Брэдшоу&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Мохаммед Оппо&lt;/b&gt;"
+          "source_index": 13,
+          "source_sequence": null,
+          "raw_title_attribute": "48 мин, сфолил &lt;b&gt;Седу Брэдшоу&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Мохаммед Оппо&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
-      ],
-      "related_event_id": "330259-e006"
+      ]
     },
     {
       "event_id": "330259-e006",
+      "sequence": 9,
       "event_type": "free_kick_awarded",
       "minute": 48,
       "added_time": 0,
       "display_minute": "48",
       "team_id": 330,
       "player_id": 9430692,
-      "related_event_id": "330259-e005",
+      "related_player_id": null,
+      "related_event_ids": [
+        "330259-e005"
+      ],
+      "details": {},
       "source_records": [
         {
+          "source_record_id": "330259-e006-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 14,
-          "raw_title_attribute": "48 мин, штрафной&lt;br /&gt;&lt;b&gt;Али Бен Слимане&lt;/b&gt;"
+          "source_index": 14,
+          "source_sequence": null,
+          "raw_title_attribute": "48 мин, штрафной&lt;br /&gt;&lt;b&gt;Али Бен Слимане&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e036",
+      "sequence": 10,
       "event_type": "substitution",
       "minute": 57,
       "added_time": 0,
@@ -386,44 +486,63 @@
       "team_id": 15173,
       "player_id": 10671078,
       "related_player_id": 11467326,
-      "incoming_player_id": 10671078,
-      "outgoing_player_id": 11467326,
-      "substitution_group_id": null,
+      "related_event_ids": [],
+      "details": {
+        "incoming_player_id": 10671078,
+        "outgoing_player_id": 11467326,
+        "substitution_group_id": null
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e036-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 42,
-          "raw_title_attribute": "57 мин.&lt;br /&gt;&lt;b&gt;Седу Брэдшоу&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Саймон Энтони&lt;/b&gt;"
+          "source_index": 42,
+          "source_sequence": null,
+          "raw_title_attribute": "57 мин.&lt;br /&gt;&lt;b&gt;Седу Брэдшоу&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Саймон Энтони&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         },
         {
+          "source_record_id": "330259-e036-src-02",
           "source_type": "event_chronicle",
           "selector": "table row",
-          "chronicle_row_index": 3,
+          "source_index": 3,
+          "source_sequence": 3,
+          "raw_title_attribute": null,
           "raw_text": "57 Лимерс Седу Брэдшоу заменен, на поле выходит Саймон Энтони",
-          "chronicle_sequence": 3
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e019",
+      "sequence": 11,
       "event_type": "corner",
       "minute": 59,
       "added_time": 0,
       "display_minute": "59",
       "team_id": 15173,
       "player_id": 7045727,
+      "related_player_id": null,
+      "related_event_ids": [],
+      "details": {},
       "source_records": [
         {
+          "source_record_id": "330259-e019-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 15,
-          "raw_title_attribute": "59 мин, угловой&lt;br /&gt;&lt;b&gt;Ита Лота Фалло&lt;/b&gt;"
+          "source_index": 15,
+          "source_sequence": null,
+          "raw_title_attribute": "59 мин, угловой&lt;br /&gt;&lt;b&gt;Ита Лота Фалло&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e037",
+      "sequence": 12,
       "event_type": "substitution",
       "minute": 59,
       "added_time": 0,
@@ -431,52 +550,75 @@
       "team_id": 15173,
       "player_id": 10815275,
       "related_player_id": 11108318,
-      "incoming_player_id": 10815275,
-      "outgoing_player_id": 11108318,
-      "substitution_group_id": null,
+      "related_event_ids": [],
+      "details": {
+        "incoming_player_id": 10815275,
+        "outgoing_player_id": 11108318,
+        "substitution_group_id": null
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e037-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 43,
-          "raw_title_attribute": "59 мин.&lt;br /&gt;&lt;b&gt;Бечир Ибра Малик Диарра&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Айле Еладян&lt;/b&gt;"
+          "source_index": 43,
+          "source_sequence": null,
+          "raw_title_attribute": "59 мин.&lt;br /&gt;&lt;b&gt;Бечир Ибра Малик Диарра&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Айле Еладян&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         },
         {
+          "source_record_id": "330259-e037-src-02",
           "source_type": "event_chronicle",
           "selector": "table row",
-          "chronicle_row_index": 4,
+          "source_index": 4,
+          "source_sequence": 4,
+          "raw_title_attribute": null,
           "raw_text": "59 Бечир Ибра Малик Диарра заменен, на поле выходит Айле Еладян",
-          "chronicle_sequence": 4
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e045",
+      "sequence": 13,
       "event_type": "tactical_change",
       "minute": 60,
       "added_time": 0,
       "display_minute": "60",
       "team_id": 15173,
       "player_id": null,
-      "tactic": "normal",
+      "related_player_id": null,
+      "related_event_ids": [],
+      "details": {
+        "tactic": "normal"
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e045-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 4,
-          "raw_title_attribute": "60 мин.&lt;br&gt;&lt;b&gt;Нормальная тактика&lt;/b&gt;"
+          "source_index": 4,
+          "source_sequence": null,
+          "raw_title_attribute": "60 мин.&lt;br&gt;&lt;b&gt;Нормальная тактика&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         },
         {
+          "source_record_id": "330259-e045-src-02",
           "source_type": "event_chronicle",
           "selector": "table row",
-          "chronicle_row_index": 5,
+          "source_index": 5,
+          "source_sequence": 5,
+          "raw_title_attribute": null,
           "raw_text": "60 Команда меняет тактику (нормальная)",
-          "chronicle_sequence": 5
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e038",
+      "sequence": 14,
       "event_type": "substitution",
       "minute": 61,
       "added_time": 0,
@@ -484,82 +626,118 @@
       "team_id": 15173,
       "player_id": 11309639,
       "related_player_id": 11168356,
-      "incoming_player_id": 11309639,
-      "outgoing_player_id": 11168356,
-      "substitution_group_id": null,
+      "related_event_ids": [],
+      "details": {
+        "incoming_player_id": 11309639,
+        "outgoing_player_id": 11168356,
+        "substitution_group_id": null
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e038-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 44,
-          "raw_title_attribute": "61 мин.&lt;br /&gt;&lt;b&gt;Андре Гриффит&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Ирвин Рид&lt;/b&gt;"
+          "source_index": 44,
+          "source_sequence": null,
+          "raw_title_attribute": "61 мин.&lt;br /&gt;&lt;b&gt;Андре Гриффит&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Ирвин Рид&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         },
         {
+          "source_record_id": "330259-e038-src-02",
           "source_type": "event_chronicle",
           "selector": "table row",
-          "chronicle_row_index": 6,
+          "source_index": 6,
+          "source_sequence": 6,
+          "raw_title_attribute": null,
           "raw_text": "61 Андре Гриффит заменен, на поле выходит Ирвин Рид",
-          "chronicle_sequence": 6
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e020",
+      "sequence": 15,
       "event_type": "corner",
       "minute": 63,
       "added_time": 0,
       "display_minute": "63",
       "team_id": 15173,
       "player_id": 7045727,
+      "related_player_id": null,
+      "related_event_ids": [],
+      "details": {},
       "source_records": [
         {
+          "source_record_id": "330259-e020-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 17,
-          "raw_title_attribute": "63 мин, угловой&lt;br /&gt;&lt;b&gt;Ита Лота Фалло&lt;/b&gt;"
+          "source_index": 17,
+          "source_sequence": null,
+          "raw_title_attribute": "63 мин, угловой&lt;br /&gt;&lt;b&gt;Ита Лота Фалло&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e021",
+      "sequence": 16,
       "event_type": "corner",
       "minute": 63,
       "added_time": 0,
       "display_minute": "63",
       "team_id": 15173,
       "player_id": 7045727,
+      "related_player_id": null,
+      "related_event_ids": [],
+      "details": {},
       "source_records": [
         {
+          "source_record_id": "330259-e021-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 18,
-          "raw_title_attribute": "63 мин, угловой&lt;br /&gt;&lt;b&gt;Ита Лота Фалло&lt;/b&gt;"
+          "source_index": 18,
+          "source_sequence": null,
+          "raw_title_attribute": "63 мин, угловой&lt;br /&gt;&lt;b&gt;Ита Лота Фалло&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e024",
+      "sequence": 17,
       "event_type": "shot",
       "minute": 63,
       "added_time": 0,
       "display_minute": "63",
       "team_id": 15173,
       "player_id": 11309639,
-      "shot_result": "on_target",
-      "accumulation_percent": 24,
-      "distance": "close",
-      "passer_player_id": 6893152,
+      "related_player_id": null,
+      "related_event_ids": [],
+      "details": {
+        "shot_result": "on_target",
+        "accumulation_percent": 24,
+        "distance": "close",
+        "passer_player_id": 6893152
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e024-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 16,
-          "raw_title_attribute": "63 мин, удар в створ&lt;span class='lh12 up'&gt; 24%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;0:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Ирвин Рид&lt;/b&gt;&lt;br /&gt;с близкой дистанции&lt;br /&gt;пас - Ричард Грант"
+          "source_index": 16,
+          "source_sequence": null,
+          "raw_title_attribute": "63 мин, удар в створ&lt;span class='lh12 up'&gt; 24%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;0:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Ирвин Рид&lt;/b&gt;&lt;br /&gt;с близкой дистанции&lt;br /&gt;пас - Ричард Грант",
+          "raw_text": null,
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e039",
+      "sequence": 18,
       "event_type": "substitution",
       "minute": 63,
       "added_time": 0,
@@ -567,65 +745,93 @@
       "team_id": 15173,
       "player_id": 6845450,
       "related_player_id": 10941962,
-      "incoming_player_id": 6845450,
-      "outgoing_player_id": 10941962,
-      "substitution_group_id": null,
+      "related_event_ids": [],
+      "details": {
+        "incoming_player_id": 6845450,
+        "outgoing_player_id": 10941962,
+        "substitution_group_id": null
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e039-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 45,
-          "raw_title_attribute": "63 мин.&lt;br /&gt;&lt;b&gt;Кейвуа Лантан&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Дамиан Бэйли&lt;/b&gt;"
+          "source_index": 45,
+          "source_sequence": null,
+          "raw_title_attribute": "63 мин.&lt;br /&gt;&lt;b&gt;Кейвуа Лантан&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Дамиан Бэйли&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         },
         {
+          "source_record_id": "330259-e039-src-02",
           "source_type": "event_chronicle",
           "selector": "table row",
-          "chronicle_row_index": 7,
+          "source_index": 7,
+          "source_sequence": 7,
+          "raw_title_attribute": null,
           "raw_text": "63 Кейвуа Лантан заменен, на поле выходит Дамиан Бэйли",
-          "chronicle_sequence": 7
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e022",
+      "sequence": 19,
       "event_type": "corner",
       "minute": 64,
       "added_time": 0,
       "display_minute": "64",
       "team_id": 15173,
       "player_id": 7045727,
+      "related_player_id": null,
+      "related_event_ids": [],
+      "details": {},
       "source_records": [
         {
+          "source_record_id": "330259-e022-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 19,
-          "raw_title_attribute": "64 мин, угловой&lt;br /&gt;&lt;b&gt;Ита Лота Фалло&lt;/b&gt;"
+          "source_index": 19,
+          "source_sequence": null,
+          "raw_title_attribute": "64 мин, угловой&lt;br /&gt;&lt;b&gt;Ита Лота Фалло&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e025",
+      "sequence": 20,
       "event_type": "shot",
       "minute": 67,
       "added_time": 0,
       "display_minute": "67",
       "team_id": 15173,
       "player_id": 6845450,
-      "shot_result": "wide",
-      "accumulation_percent": 35,
-      "distance": "far",
-      "passer_player_id": null,
+      "related_player_id": null,
+      "related_event_ids": [],
+      "details": {
+        "shot_result": "wide",
+        "accumulation_percent": 35,
+        "distance": "far",
+        "passer_player_id": null
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e025-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 20,
-          "raw_title_attribute": "67 мин, удар мимо&lt;span class='lh12 up'&gt; 35%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;0:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Дамиан Бэйли&lt;/b&gt;&lt;br /&gt;с дальней дистанции"
+          "source_index": 20,
+          "source_sequence": null,
+          "raw_title_attribute": "67 мин, удар мимо&lt;span class='lh12 up'&gt; 35%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;0:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Дамиан Бэйли&lt;/b&gt;&lt;br /&gt;с дальней дистанции",
+          "raw_text": null,
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e007",
+      "sequence": 21,
       "event_type": "foul",
       "minute": 68,
       "added_time": 0,
@@ -633,62 +839,91 @@
       "team_id": 15173,
       "player_id": 9409992,
       "related_player_id": 6997593,
-      "player_role": "offender",
-      "related_player_role": "fouled_player",
+      "related_event_ids": [
+        "330259-e008"
+      ],
+      "details": {
+        "player_role": "offender",
+        "related_player_role": "fouled_player"
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e007-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 21,
-          "raw_title_attribute": "68 мин, сфолил &lt;b&gt;Татсафон Сисук&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Джо Дэвис&lt;/b&gt;"
+          "source_index": 21,
+          "source_sequence": null,
+          "raw_title_attribute": "68 мин, сфолил &lt;b&gt;Татсафон Сисук&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Джо Дэвис&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
-      ],
-      "related_event_id": "330259-e008"
+      ]
     },
     {
       "event_id": "330259-e008",
+      "sequence": 22,
       "event_type": "free_kick_awarded",
       "minute": 68,
       "added_time": 0,
       "display_minute": "68",
       "team_id": 330,
       "player_id": 9430692,
-      "related_event_id": "330259-e007",
+      "related_player_id": null,
+      "related_event_ids": [
+        "330259-e007"
+      ],
+      "details": {},
       "source_records": [
         {
+          "source_record_id": "330259-e008-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 22,
-          "raw_title_attribute": "68 мин, штрафной&lt;br /&gt;&lt;b&gt;Али Бен Слимане&lt;/b&gt;"
+          "source_index": 22,
+          "source_sequence": null,
+          "raw_title_attribute": "68 мин, штрафной&lt;br /&gt;&lt;b&gt;Али Бен Слимане&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e033",
+      "sequence": 23,
       "event_type": "yellow_card",
       "minute": 68,
       "added_time": 0,
       "display_minute": "68",
       "team_id": 15173,
       "player_id": 9409992,
+      "related_player_id": null,
+      "related_event_ids": [],
+      "details": {},
       "source_records": [
         {
+          "source_record_id": "330259-e033-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 40,
-          "raw_title_attribute": "68 мин.&lt;br /&gt;&lt;b&gt;Татсафон Сисук&lt;/b&gt;&lt;br /&gt;желтая карточка"
+          "source_index": 40,
+          "source_sequence": null,
+          "raw_title_attribute": "68 мин.&lt;br /&gt;&lt;b&gt;Татсафон Сисук&lt;/b&gt;&lt;br /&gt;желтая карточка",
+          "raw_text": null,
+          "attributes": {}
         },
         {
+          "source_record_id": "330259-e033-src-02",
           "source_type": "event_chronicle",
           "selector": "table row",
-          "chronicle_row_index": 9,
+          "source_index": 9,
+          "source_sequence": 9,
+          "raw_title_attribute": null,
           "raw_text": "68 Татсафон Сисук получает желтую карточку",
-          "chronicle_sequence": 9
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e009",
+      "sequence": 24,
       "event_type": "foul",
       "minute": 69,
       "added_time": 0,
@@ -696,38 +931,56 @@
       "team_id": 330,
       "player_id": 10664707,
       "related_player_id": 6893152,
-      "player_role": "offender",
-      "related_player_role": "fouled_player",
+      "related_event_ids": [
+        "330259-e010"
+      ],
+      "details": {
+        "player_role": "offender",
+        "related_player_role": "fouled_player"
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e009-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 23,
-          "raw_title_attribute": "69 мин, сфолил &lt;b&gt;Панудеч Майвонг&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Ричард Грант&lt;/b&gt;"
+          "source_index": 23,
+          "source_sequence": null,
+          "raw_title_attribute": "69 мин, сфолил &lt;b&gt;Панудеч Майвонг&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Ричард Грант&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
-      ],
-      "related_event_id": "330259-e010"
+      ]
     },
     {
       "event_id": "330259-e010",
+      "sequence": 25,
       "event_type": "free_kick_awarded",
       "minute": 69,
       "added_time": 0,
       "display_minute": "69",
       "team_id": 15173,
       "player_id": 6893152,
-      "related_event_id": "330259-e009",
+      "related_player_id": null,
+      "related_event_ids": [
+        "330259-e009"
+      ],
+      "details": {},
       "source_records": [
         {
+          "source_record_id": "330259-e010-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 24,
-          "raw_title_attribute": "69 мин, штрафной&lt;br /&gt;&lt;b&gt;Ричард Грант&lt;/b&gt;"
+          "source_index": 24,
+          "source_sequence": null,
+          "raw_title_attribute": "69 мин, штрафной&lt;br /&gt;&lt;b&gt;Ричард Грант&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e040",
+      "sequence": 26,
       "event_type": "substitution",
       "minute": 70,
       "added_time": 0,
@@ -735,27 +988,38 @@
       "team_id": 330,
       "player_id": 6422807,
       "related_player_id": 6869730,
-      "incoming_player_id": 6422807,
-      "outgoing_player_id": 6869730,
-      "substitution_group_id": "330259-subgroup-70",
+      "related_event_ids": [],
+      "details": {
+        "incoming_player_id": 6422807,
+        "outgoing_player_id": 6869730,
+        "substitution_group_id": "330259-subgroup-70"
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e040-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 46,
-          "raw_title_attribute": "70 мин. 5 замен:&lt;ul style='margin:4px 0 0 16px'&gt;&lt;li&gt;&lt;b&gt;Эстебан Кобосе&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Филипе Аугусто&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Амин Талал Маджи&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Джош Киркленд&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Александр Суликовски&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Дича Боманяэ Лиема&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Джо Дэвис&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Отавио Зербини&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Мохаммед Оппо&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Хонатан Таборга&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;"
+          "source_index": 46,
+          "source_sequence": null,
+          "raw_title_attribute": "70 мин. 5 замен:&lt;ul style='margin:4px 0 0 16px'&gt;&lt;li&gt;&lt;b&gt;Эстебан Кобосе&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Филипе Аугусто&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Амин Талал Маджи&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Джош Киркленд&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Александр Суликовски&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Дича Боманяэ Лиема&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Джо Дэвис&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Отавио Зербини&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Мохаммед Оппо&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Хонатан Таборга&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;",
+          "raw_text": null,
+          "attributes": {}
         },
         {
+          "source_record_id": "330259-e040-src-02",
           "source_type": "event_chronicle",
           "selector": "table row",
-          "chronicle_row_index": 10,
+          "source_index": 10,
+          "source_sequence": 10,
+          "raw_title_attribute": null,
           "raw_text": "70 Ричмонд Киккерс Эстебан Кобосе заменен, на поле выходит Филипе Аугусто",
-          "chronicle_sequence": 10
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e041",
+      "sequence": 27,
       "event_type": "substitution",
       "minute": 70,
       "added_time": 0,
@@ -763,27 +1027,38 @@
       "team_id": 330,
       "player_id": 10811073,
       "related_player_id": 6433589,
-      "incoming_player_id": 10811073,
-      "outgoing_player_id": 6433589,
-      "substitution_group_id": "330259-subgroup-70",
+      "related_event_ids": [],
+      "details": {
+        "incoming_player_id": 10811073,
+        "outgoing_player_id": 6433589,
+        "substitution_group_id": "330259-subgroup-70"
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e041-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 46,
-          "raw_title_attribute": "70 мин. 5 замен:&lt;ul style='margin:4px 0 0 16px'&gt;&lt;li&gt;&lt;b&gt;Эстебан Кобосе&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Филипе Аугусто&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Амин Талал Маджи&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Джош Киркленд&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Александр Суликовски&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Дича Боманяэ Лиема&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Джо Дэвис&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Отавио Зербини&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Мохаммед Оппо&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Хонатан Таборга&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;"
+          "source_index": 46,
+          "source_sequence": null,
+          "raw_title_attribute": "70 мин. 5 замен:&lt;ul style='margin:4px 0 0 16px'&gt;&lt;li&gt;&lt;b&gt;Эстебан Кобосе&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Филипе Аугусто&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Амин Талал Маджи&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Джош Киркленд&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Александр Суликовски&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Дича Боманяэ Лиема&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Джо Дэвис&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Отавио Зербини&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Мохаммед Оппо&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Хонатан Таборга&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;",
+          "raw_text": null,
+          "attributes": {}
         },
         {
+          "source_record_id": "330259-e041-src-02",
           "source_type": "event_chronicle",
           "selector": "table row",
-          "chronicle_row_index": 11,
+          "source_index": 11,
+          "source_sequence": 11,
+          "raw_title_attribute": null,
           "raw_text": "Амин Талал Маджи заменен, на поле выходит Джош Киркленд",
-          "chronicle_sequence": 11
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e042",
+      "sequence": 28,
       "event_type": "substitution",
       "minute": 70,
       "added_time": 0,
@@ -791,27 +1066,38 @@
       "team_id": 330,
       "player_id": 6328115,
       "related_player_id": 6720408,
-      "incoming_player_id": 6328115,
-      "outgoing_player_id": 6720408,
-      "substitution_group_id": "330259-subgroup-70",
+      "related_event_ids": [],
+      "details": {
+        "incoming_player_id": 6328115,
+        "outgoing_player_id": 6720408,
+        "substitution_group_id": "330259-subgroup-70"
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e042-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 46,
-          "raw_title_attribute": "70 мин. 5 замен:&lt;ul style='margin:4px 0 0 16px'&gt;&lt;li&gt;&lt;b&gt;Эстебан Кобосе&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Филипе Аугусто&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Амин Талал Маджи&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Джош Киркленд&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Александр Суликовски&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Дича Боманяэ Лиема&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Джо Дэвис&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Отавио Зербини&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Мохаммед Оппо&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Хонатан Таборга&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;"
+          "source_index": 46,
+          "source_sequence": null,
+          "raw_title_attribute": "70 мин. 5 замен:&lt;ul style='margin:4px 0 0 16px'&gt;&lt;li&gt;&lt;b&gt;Эстебан Кобосе&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Филипе Аугусто&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Амин Талал Маджи&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Джош Киркленд&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Александр Суликовски&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Дича Боманяэ Лиема&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Джо Дэвис&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Отавио Зербини&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Мохаммед Оппо&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Хонатан Таборга&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;",
+          "raw_text": null,
+          "attributes": {}
         },
         {
+          "source_record_id": "330259-e042-src-02",
           "source_type": "event_chronicle",
           "selector": "table row",
-          "chronicle_row_index": 12,
+          "source_index": 12,
+          "source_sequence": 12,
+          "raw_title_attribute": null,
           "raw_text": "Александр Суликовски заменен, на поле выходит Дича Боманяэ Лиема",
-          "chronicle_sequence": 12
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e043",
+      "sequence": 29,
       "event_type": "substitution",
       "minute": 70,
       "added_time": 0,
@@ -819,27 +1105,38 @@
       "team_id": 330,
       "player_id": 6547708,
       "related_player_id": 6997593,
-      "incoming_player_id": 6547708,
-      "outgoing_player_id": 6997593,
-      "substitution_group_id": "330259-subgroup-70",
+      "related_event_ids": [],
+      "details": {
+        "incoming_player_id": 6547708,
+        "outgoing_player_id": 6997593,
+        "substitution_group_id": "330259-subgroup-70"
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e043-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 46,
-          "raw_title_attribute": "70 мин. 5 замен:&lt;ul style='margin:4px 0 0 16px'&gt;&lt;li&gt;&lt;b&gt;Эстебан Кобосе&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Филипе Аугусто&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Амин Талал Маджи&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Джош Киркленд&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Александр Суликовски&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Дича Боманяэ Лиема&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Джо Дэвис&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Отавио Зербини&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Мохаммед Оппо&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Хонатан Таборга&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;"
+          "source_index": 46,
+          "source_sequence": null,
+          "raw_title_attribute": "70 мин. 5 замен:&lt;ul style='margin:4px 0 0 16px'&gt;&lt;li&gt;&lt;b&gt;Эстебан Кобосе&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Филипе Аугусто&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Амин Талал Маджи&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Джош Киркленд&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Александр Суликовски&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Дича Боманяэ Лиема&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Джо Дэвис&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Отавио Зербини&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Мохаммед Оппо&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Хонатан Таборга&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;",
+          "raw_text": null,
+          "attributes": {}
         },
         {
+          "source_record_id": "330259-e043-src-02",
           "source_type": "event_chronicle",
           "selector": "table row",
-          "chronicle_row_index": 13,
+          "source_index": 13,
+          "source_sequence": 13,
+          "raw_title_attribute": null,
           "raw_text": "Джо Дэвис заменен, на поле выходит Отавио Зербини",
-          "chronicle_sequence": 13
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e044",
+      "sequence": 30,
       "event_type": "substitution",
       "minute": 70,
       "added_time": 0,
@@ -847,94 +1144,135 @@
       "team_id": 330,
       "player_id": 7040411,
       "related_player_id": 6697070,
-      "incoming_player_id": 7040411,
-      "outgoing_player_id": 6697070,
-      "substitution_group_id": "330259-subgroup-70",
+      "related_event_ids": [],
+      "details": {
+        "incoming_player_id": 7040411,
+        "outgoing_player_id": 6697070,
+        "substitution_group_id": "330259-subgroup-70"
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e044-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 46,
-          "raw_title_attribute": "70 мин. 5 замен:&lt;ul style='margin:4px 0 0 16px'&gt;&lt;li&gt;&lt;b&gt;Эстебан Кобосе&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Филипе Аугусто&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Амин Талал Маджи&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Джош Киркленд&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Александр Суликовски&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Дича Боманяэ Лиема&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Джо Дэвис&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Отавио Зербини&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Мохаммед Оппо&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Хонатан Таборга&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;"
+          "source_index": 46,
+          "source_sequence": null,
+          "raw_title_attribute": "70 мин. 5 замен:&lt;ul style='margin:4px 0 0 16px'&gt;&lt;li&gt;&lt;b&gt;Эстебан Кобосе&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Филипе Аугусто&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Амин Талал Маджи&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Джош Киркленд&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Александр Суликовски&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Дича Боманяэ Лиема&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Джо Дэвис&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Отавио Зербини&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Мохаммед Оппо&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Хонатан Таборга&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;",
+          "raw_text": null,
+          "attributes": {}
         },
         {
+          "source_record_id": "330259-e044-src-02",
           "source_type": "event_chronicle",
           "selector": "table row",
-          "chronicle_row_index": 14,
+          "source_index": 14,
+          "source_sequence": 14,
+          "raw_title_attribute": null,
           "raw_text": "Мохаммед Оппо заменен, на поле выходит Хонатан Таборга",
-          "chronicle_sequence": 14
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e026",
+      "sequence": 31,
       "event_type": "shot",
       "minute": 75,
       "added_time": 0,
       "display_minute": "75",
       "team_id": 15173,
       "player_id": 9409992,
-      "shot_result": "wide",
-      "accumulation_percent": 64,
-      "distance": "close",
-      "passer_player_id": 6893152,
+      "related_player_id": null,
+      "related_event_ids": [],
+      "details": {
+        "shot_result": "wide",
+        "accumulation_percent": 64,
+        "distance": "close",
+        "passer_player_id": 6893152
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e026-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 25,
-          "raw_title_attribute": "75 мин, удар мимо&lt;span class='lh12 up'&gt; 64%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;0:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Татсафон Сисук&lt;/b&gt;&lt;br /&gt;с близкой дистанции&lt;br /&gt;пас - Ричард Грант"
+          "source_index": 25,
+          "source_sequence": null,
+          "raw_title_attribute": "75 мин, удар мимо&lt;span class='lh12 up'&gt; 64%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;0:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Татсафон Сисук&lt;/b&gt;&lt;br /&gt;с близкой дистанции&lt;br /&gt;пас - Ричард Грант",
+          "raw_text": null,
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e046",
+      "sequence": 32,
       "event_type": "tactical_change",
       "minute": 75,
       "added_time": 0,
       "display_minute": "75",
       "team_id": 330,
       "player_id": null,
-      "tactic": "attacking",
+      "related_player_id": null,
+      "related_event_ids": [],
+      "details": {
+        "tactic": "attacking"
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e046-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 5,
-          "raw_title_attribute": "75 мин.&lt;br&gt;&lt;b&gt;Атакующая тактика&lt;/b&gt;"
+          "source_index": 5,
+          "source_sequence": null,
+          "raw_title_attribute": "75 мин.&lt;br&gt;&lt;b&gt;Атакующая тактика&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         },
         {
+          "source_record_id": "330259-e046-src-02",
           "source_type": "event_chronicle",
           "selector": "table row",
-          "chronicle_row_index": 16,
+          "source_index": 16,
+          "source_sequence": 16,
+          "raw_title_attribute": null,
           "raw_text": "75 Команда меняет тактику (атакующая)",
-          "chronicle_sequence": 16
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e027",
+      "sequence": 33,
       "event_type": "shot",
       "minute": 76,
       "added_time": 0,
       "display_minute": "76",
       "team_id": 330,
       "player_id": 6422807,
-      "shot_result": "wide",
-      "accumulation_percent": 37,
-      "distance": "close",
-      "passer_player_id": null,
+      "related_player_id": null,
+      "related_event_ids": [],
+      "details": {
+        "shot_result": "wide",
+        "accumulation_percent": 37,
+        "distance": "close",
+        "passer_player_id": null
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e027-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 26,
-          "raw_title_attribute": "76 мин, удар мимо&lt;span class='lh12 up'&gt; 37%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;0:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Филипе Аугусто&lt;/b&gt;&lt;br /&gt;с близкой дистанции"
+          "source_index": 26,
+          "source_sequence": null,
+          "raw_title_attribute": "76 мин, удар мимо&lt;span class='lh12 up'&gt; 37%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;0:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Филипе Аугусто&lt;/b&gt;&lt;br /&gt;с близкой дистанции",
+          "raw_text": null,
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e011",
+      "sequence": 34,
       "event_type": "foul",
       "minute": 79,
       "added_time": 0,
@@ -942,111 +1280,163 @@
       "team_id": 330,
       "player_id": 6274851,
       "related_player_id": 7045727,
-      "player_role": "offender",
-      "related_player_role": "fouled_player",
+      "related_event_ids": [
+        "330259-e012"
+      ],
+      "details": {
+        "player_role": "offender",
+        "related_player_role": "fouled_player"
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e011-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 27,
-          "raw_title_attribute": "79 мин, сфолил &lt;b&gt;Мэттью Олосунде&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Ита Лота Фалло&lt;/b&gt;"
+          "source_index": 27,
+          "source_sequence": null,
+          "raw_title_attribute": "79 мин, сфолил &lt;b&gt;Мэттью Олосунде&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Ита Лота Фалло&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
-      ],
-      "related_event_id": "330259-e012"
+      ]
     },
     {
       "event_id": "330259-e012",
+      "sequence": 35,
       "event_type": "free_kick_awarded",
       "minute": 79,
       "added_time": 0,
       "display_minute": "79",
       "team_id": 15173,
       "player_id": 6893152,
-      "related_event_id": "330259-e011",
+      "related_player_id": null,
+      "related_event_ids": [
+        "330259-e011"
+      ],
+      "details": {},
       "source_records": [
         {
+          "source_record_id": "330259-e012-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 28,
-          "raw_title_attribute": "79 мин, штрафной&lt;br /&gt;&lt;b&gt;Ричард Грант&lt;/b&gt;"
+          "source_index": 28,
+          "source_sequence": null,
+          "raw_title_attribute": "79 мин, штрафной&lt;br /&gt;&lt;b&gt;Ричард Грант&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e028",
+      "sequence": 36,
       "event_type": "shot",
       "minute": 80,
       "added_time": 0,
       "display_minute": "80",
       "team_id": 15173,
       "player_id": 6893152,
-      "shot_result": "wide",
-      "accumulation_percent": 93,
-      "distance": "close",
-      "passer_player_id": 6845450,
+      "related_player_id": null,
+      "related_event_ids": [],
+      "details": {
+        "shot_result": "wide",
+        "accumulation_percent": 93,
+        "distance": "close",
+        "passer_player_id": 6845450
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e028-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 29,
-          "raw_title_attribute": "80 мин, удар мимо&lt;span class='lh12 up'&gt; 93%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;0:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Ричард Грант&lt;/b&gt;&lt;br /&gt;с близкой дистанции&lt;br /&gt;пас - Дамиан Бэйли"
+          "source_index": 29,
+          "source_sequence": null,
+          "raw_title_attribute": "80 мин, удар мимо&lt;span class='lh12 up'&gt; 93%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;0:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Ричард Грант&lt;/b&gt;&lt;br /&gt;с близкой дистанции&lt;br /&gt;пас - Дамиан Бэйли",
+          "raw_text": null,
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e023",
+      "sequence": 37,
       "event_type": "corner",
       "minute": 84,
       "added_time": 0,
       "display_minute": "84",
       "team_id": 330,
       "player_id": 6484036,
+      "related_player_id": null,
+      "related_event_ids": [],
+      "details": {},
       "source_records": [
         {
+          "source_record_id": "330259-e023-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 30,
-          "raw_title_attribute": "84 мин, угловой&lt;br /&gt;&lt;b&gt;Кваси Донсу&lt;/b&gt;"
+          "source_index": 30,
+          "source_sequence": null,
+          "raw_title_attribute": "84 мин, угловой&lt;br /&gt;&lt;b&gt;Кваси Донсу&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e029",
+      "sequence": 38,
       "event_type": "goal",
       "minute": 87,
       "added_time": 0,
       "display_minute": "87",
       "team_id": 15173,
       "player_id": 6845450,
-      "shot_result": "goal",
-      "accumulation_percent": 111,
-      "distance": "close",
-      "passer_player_id": 6997598,
+      "related_player_id": null,
+      "related_event_ids": [],
+      "details": {
+        "shot_result": "goal",
+        "accumulation_percent": 111,
+        "distance": "close",
+        "passer_player_id": 6997598
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e029-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 31,
-          "raw_title_attribute": "87 мин, гол!&lt;span class='lh12 up'&gt; 111%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;1:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Дамиан Бэйли&lt;/b&gt;&lt;br /&gt;с близкой дистанции&lt;br /&gt;пас - Карл Витулин"
+          "source_index": 31,
+          "source_sequence": null,
+          "raw_title_attribute": "87 мин, гол!&lt;span class='lh12 up'&gt; 111%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;1:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Дамиан Бэйли&lt;/b&gt;&lt;br /&gt;с близкой дистанции&lt;br /&gt;пас - Карл Витулин",
+          "raw_text": null,
+          "attributes": {}
         },
         {
+          "source_record_id": "330259-e029-src-02",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 47,
+          "source_index": 47,
+          "source_sequence": null,
           "raw_title_attribute": "87 мин, гол!<span class='lh12 up'> 111%</span><div style='float:right; padding-left:10px'><b>1:0</b></div><br /><b>Дамиан Бэйли</b><br />с близкой дистанции<br />пас - Карл Витулин",
-          "representation_role": "goal_icon_duplicate_of_timeline_event_31"
+          "raw_text": null,
+          "attributes": {
+            "representation_role": "goal_icon_duplicate_of_timeline_event_31"
+          }
         },
         {
+          "source_record_id": "330259-e029-src-03",
           "source_type": "event_chronicle",
           "selector": "table row",
-          "chronicle_row_index": 17,
-          "chronicle_sequence": 17,
-          "raw_text": "87 Лимерс Дамиан Бэйли, удар с близкого расстояния (пас - Карл Витулин) 1:0"
+          "source_index": 17,
+          "source_sequence": 17,
+          "raw_title_attribute": null,
+          "raw_text": "87 Лимерс Дамиан Бэйли, удар с близкого расстояния (пас - Карл Витулин) 1:0",
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e013",
+      "sequence": 39,
       "event_type": "foul",
       "minute": 88,
       "added_time": 0,
@@ -1054,144 +1444,210 @@
       "team_id": 330,
       "player_id": 6274851,
       "related_player_id": 6697575,
-      "player_role": "offender",
-      "related_player_role": "fouled_player",
+      "related_event_ids": [
+        "330259-e014"
+      ],
+      "details": {
+        "player_role": "offender",
+        "related_player_role": "fouled_player"
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e013-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 32,
-          "raw_title_attribute": "88 мин, сфолил &lt;b&gt;Мэттью Олосунде&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Ной Брэдшоу&lt;/b&gt;"
+          "source_index": 32,
+          "source_sequence": null,
+          "raw_title_attribute": "88 мин, сфолил &lt;b&gt;Мэттью Олосунде&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Ной Брэдшоу&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
-      ],
-      "related_event_id": "330259-e014"
+      ]
     },
     {
       "event_id": "330259-e014",
+      "sequence": 40,
       "event_type": "free_kick_awarded",
       "minute": 88,
       "added_time": 0,
       "display_minute": "88",
       "team_id": 15173,
       "player_id": 6893152,
-      "related_event_id": "330259-e013",
+      "related_player_id": null,
+      "related_event_ids": [
+        "330259-e013"
+      ],
+      "details": {},
       "source_records": [
         {
+          "source_record_id": "330259-e014-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 33,
-          "raw_title_attribute": "88 мин, штрафной&lt;br /&gt;&lt;b&gt;Ричард Грант&lt;/b&gt;"
+          "source_index": 33,
+          "source_sequence": null,
+          "raw_title_attribute": "88 мин, штрафной&lt;br /&gt;&lt;b&gt;Ричард Грант&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e034",
+      "sequence": 41,
       "event_type": "yellow_card",
       "minute": 88,
       "added_time": 0,
       "display_minute": "88",
       "team_id": 330,
       "player_id": 6274851,
+      "related_player_id": null,
+      "related_event_ids": [],
+      "details": {},
       "source_records": [
         {
+          "source_record_id": "330259-e034-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 41,
-          "raw_title_attribute": "88 мин.&lt;br /&gt;&lt;b&gt;Мэттью Олосунде&lt;/b&gt;&lt;br /&gt;желтая карточка"
+          "source_index": 41,
+          "source_sequence": null,
+          "raw_title_attribute": "88 мин.&lt;br /&gt;&lt;b&gt;Мэттью Олосунде&lt;/b&gt;&lt;br /&gt;желтая карточка",
+          "raw_text": null,
+          "attributes": {}
         },
         {
+          "source_record_id": "330259-e034-src-02",
           "source_type": "event_chronicle",
           "selector": "table row",
-          "chronicle_row_index": 20,
+          "source_index": 20,
+          "source_sequence": 20,
+          "raw_title_attribute": null,
           "raw_text": "Мэттью Олосунде получает желтую карточку",
-          "chronicle_sequence": 20
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e047",
+      "sequence": 42,
       "event_type": "tactical_change",
       "minute": 88,
       "added_time": 0,
       "display_minute": "88",
       "team_id": 330,
       "player_id": null,
-      "tactic": "all_out_attack",
+      "related_player_id": null,
+      "related_event_ids": [],
+      "details": {
+        "tactic": "all_out_attack"
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e047-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 6,
-          "raw_title_attribute": "88 мин.&lt;br&gt;&lt;b&gt;Все в атаку&lt;/b&gt;"
+          "source_index": 6,
+          "source_sequence": null,
+          "raw_title_attribute": "88 мин.&lt;br&gt;&lt;b&gt;Все в атаку&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         },
         {
+          "source_record_id": "330259-e047-src-02",
           "source_type": "event_chronicle",
           "selector": "table row",
-          "chronicle_row_index": 19,
+          "source_index": 19,
+          "source_sequence": 19,
+          "raw_title_attribute": null,
           "raw_text": "Команда меняет тактику (все в атаку)",
-          "chronicle_sequence": 19
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e048",
+      "sequence": 43,
       "event_type": "aggression_change",
       "minute": 88,
       "added_time": 0,
       "display_minute": "88",
       "team_id": 330,
       "player_id": null,
-      "aggression": "rough",
+      "related_player_id": null,
+      "related_event_ids": [],
+      "details": {
+        "aggression": "rough"
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e048-src-01",
           "source_type": "event_chronicle",
           "selector": "table row",
-          "chronicle_row_index": 18,
+          "source_index": 18,
+          "source_sequence": 18,
+          "raw_title_attribute": null,
           "raw_text": "88 Ричмонд Киккерс Команда играет грубо",
-          "chronicle_sequence": 18
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e035",
+      "sequence": 44,
       "event_type": "offside",
       "minute": 90,
       "added_time": 1,
       "display_minute": "90+1",
       "team_id": 330,
       "player_id": 10811073,
+      "related_player_id": null,
+      "related_event_ids": [],
+      "details": {},
       "source_records": [
         {
+          "source_record_id": "330259-e035-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 34,
-          "raw_title_attribute": "90&lt;span class=up&gt;+1&lt;/span&gt; мин, офсайд&lt;br /&gt;&lt;b&gt;Джош Киркленд&lt;/b&gt;"
+          "source_index": 34,
+          "source_sequence": null,
+          "raw_title_attribute": "90&lt;span class=up&gt;+1&lt;/span&gt; мин, офсайд&lt;br /&gt;&lt;b&gt;Джош Киркленд&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e030",
+      "sequence": 45,
       "event_type": "shot",
       "minute": 90,
       "added_time": 3,
       "display_minute": "90+3",
       "team_id": 15173,
       "player_id": 6845450,
-      "shot_result": "wide",
-      "accumulation_percent": 53,
-      "distance": "close",
-      "passer_player_id": 11309639,
+      "related_player_id": null,
+      "related_event_ids": [],
+      "details": {
+        "shot_result": "wide",
+        "accumulation_percent": 53,
+        "distance": "close",
+        "passer_player_id": 11309639
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e030-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 35,
-          "raw_title_attribute": "90&lt;span class=up&gt;+3&lt;/span&gt; мин, удар мимо&lt;span class='lh12 up'&gt; 53%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;1:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Дамиан Бэйли&lt;/b&gt;&lt;br /&gt;с близкой дистанции&lt;br /&gt;пас - Ирвин Рид"
+          "source_index": 35,
+          "source_sequence": null,
+          "raw_title_attribute": "90&lt;span class=up&gt;+3&lt;/span&gt; мин, удар мимо&lt;span class='lh12 up'&gt; 53%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;1:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Дамиан Бэйли&lt;/b&gt;&lt;br /&gt;с близкой дистанции&lt;br /&gt;пас - Ирвин Рид",
+          "raw_text": null,
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e015",
+      "sequence": 46,
       "event_type": "foul",
       "minute": 90,
       "added_time": 4,
@@ -1199,96 +1655,140 @@
       "team_id": 330,
       "player_id": 9430692,
       "related_player_id": 6845450,
-      "player_role": "offender",
-      "related_player_role": "fouled_player",
+      "related_event_ids": [
+        "330259-e016"
+      ],
+      "details": {
+        "player_role": "offender",
+        "related_player_role": "fouled_player"
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e015-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 36,
-          "raw_title_attribute": "90&lt;span class=up&gt;+4&lt;/span&gt; мин, сфолил &lt;b&gt;Али Бен Слимане&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Дамиан Бэйли&lt;/b&gt;"
+          "source_index": 36,
+          "source_sequence": null,
+          "raw_title_attribute": "90&lt;span class=up&gt;+4&lt;/span&gt; мин, сфолил &lt;b&gt;Али Бен Слимане&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Дамиан Бэйли&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
-      ],
-      "related_event_id": "330259-e016"
+      ]
     },
     {
       "event_id": "330259-e016",
+      "sequence": 47,
       "event_type": "free_kick_awarded",
       "minute": 90,
       "added_time": 4,
       "display_minute": "90+4",
       "team_id": 15173,
       "player_id": 6893152,
-      "related_event_id": "330259-e015",
+      "related_player_id": null,
+      "related_event_ids": [
+        "330259-e015"
+      ],
+      "details": {},
       "source_records": [
         {
+          "source_record_id": "330259-e016-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 37,
-          "raw_title_attribute": "90&lt;span class=up&gt;+4&lt;/span&gt; мин, штрафной&lt;br /&gt;&lt;b&gt;Ричард Грант&lt;/b&gt;"
+          "source_index": 37,
+          "source_sequence": null,
+          "raw_title_attribute": "90&lt;span class=up&gt;+4&lt;/span&gt; мин, штрафной&lt;br /&gt;&lt;b&gt;Ричард Грант&lt;/b&gt;",
+          "raw_text": null,
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e031",
+      "sequence": 48,
       "event_type": "shot",
       "minute": 90,
       "added_time": 5,
       "display_minute": "90+5",
       "team_id": 330,
       "player_id": 6328115,
-      "shot_result": "wide",
-      "accumulation_percent": 66,
-      "distance": "medium",
-      "passer_player_id": 10811073,
+      "related_player_id": null,
+      "related_event_ids": [],
+      "details": {
+        "shot_result": "wide",
+        "accumulation_percent": 66,
+        "distance": "medium",
+        "passer_player_id": 10811073
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e031-src-01",
           "source_type": "timeline_graph",
           "selector": ".qh",
-          "timeline_index": 38,
-          "raw_title_attribute": "90&lt;span class=up&gt;+5&lt;/span&gt; мин, удар мимо&lt;span class='lh12 up'&gt; 66%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;1:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Дича Боманяэ Лиема&lt;/b&gt;&lt;br /&gt;со средней дистанции&lt;br /&gt;пас - Джош Киркленд"
+          "source_index": 38,
+          "source_sequence": null,
+          "raw_title_attribute": "90&lt;span class=up&gt;+5&lt;/span&gt; мин, удар мимо&lt;span class='lh12 up'&gt; 66%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;1:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Дича Боманяэ Лиема&lt;/b&gt;&lt;br /&gt;со средней дистанции&lt;br /&gt;пас - Джош Киркленд",
+          "raw_text": null,
+          "attributes": {}
         }
       ]
     },
     {
       "event_id": "330259-e049",
+      "sequence": 49,
       "event_type": "penalty_taker_change",
       "minute": null,
-      "added_time": 0,
+      "added_time": null,
       "display_minute": null,
       "team_id": 15173,
       "player_id": 6845450,
-      "source_sequence": 1,
+      "related_player_id": null,
+      "related_event_ids": [
+        "330259-e039"
+      ],
+      "details": {
+        "source_sequence": 1
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e049-src-01",
           "source_type": "event_chronicle",
           "selector": "table row",
-          "chronicle_row_index": 8,
+          "source_index": 8,
+          "source_sequence": 8,
+          "raw_title_attribute": null,
           "raw_text": "Пенальтистом теперь будет Дамиан Бэйли",
-          "chronicle_sequence": 8
+          "attributes": {}
         }
-      ],
-      "related_event_id": "330259-e039"
+      ]
     },
     {
       "event_id": "330259-e050",
+      "sequence": 50,
       "event_type": "penalty_taker_change",
       "minute": null,
-      "added_time": 0,
+      "added_time": null,
       "display_minute": null,
       "team_id": 330,
       "player_id": 7040411,
-      "source_sequence": 2,
+      "related_player_id": null,
+      "related_event_ids": [
+        "330259-e044"
+      ],
+      "details": {
+        "source_sequence": 2
+      },
       "source_records": [
         {
+          "source_record_id": "330259-e050-src-01",
           "source_type": "event_chronicle",
           "selector": "table row",
-          "chronicle_row_index": 15,
+          "source_index": 15,
+          "source_sequence": 15,
+          "raw_title_attribute": null,
           "raw_text": "Пенальтистом теперь будет Хонатан Таборга",
-          "chronicle_sequence": 15
+          "attributes": {}
         }
-      ],
-      "related_event_id": "330259-e044"
+      ]
     }
   ],
   "shots": [
@@ -1437,6 +1937,27 @@
       "all_chronicle_rows_linked": true,
       "event_links_resolve": true,
       "shot_event_links_resolve": true
+    },
+    "event_schema_v2": {
+      "uniform_top_level_keys": true,
+      "all_events_have_details": true,
+      "all_events_have_source_records": true,
+      "unique_source_record_ids": true,
+      "event_count": 50,
+      "event_type_counts": {
+        "foul": 8,
+        "free_kick_awarded": 8,
+        "yellow_card": 3,
+        "corner": 7,
+        "substitution": 9,
+        "tactical_change": 3,
+        "shot": 7,
+        "goal": 1,
+        "aggression_change": 1,
+        "offside": 1,
+        "penalty_taker_change": 2
+      },
+      "note": "The reference fixture has been migrated to the v2 envelope. This migration standardizes existing extracted source records; it does not claim that every DOM node in the original HTML has already been archived."
     }
   },
   "team_statistics": [
@@ -3746,5 +4267,6 @@
     "preservation": "Preserve extracted raw title attributes, raw text, source selector, source index/sequence, and relevant original attributes. Preserve sanitized raw HTML fragments only when plain text/attributes cannot represent the source structure (for example grouped substitutions).",
     "security": "Never store cookies, session identifiers, authentication tokens, chat credentials, or unrelated personal/account data. Sanitize any raw HTML fragment before embedding it.",
     "note": "The complete HTML document is not duplicated inside match.json. The JSON stores the extracted source records needed to audit and re-normalize events."
-  }
+  },
+  "unmatched_source_records": []
 }
