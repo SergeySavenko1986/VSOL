@@ -1,16 +1,19 @@
 (() => {
   'use strict';
 
-  // Настройки: меняются только ID турнира и номер стадии.
+  // Настройки: укажи ID турнира и нужную стадию.
   const CONFIG = {
     tournamentId: 128351,
-    tour: 6
+    stage: '1/4'
   };
 
   const BASE_URL = 'https://www.virtualsoccer.ru/';
-  const STAGE_NAMES = {
-    5: '1/4 финала',
-    6: 'Финальные стадии'
+  const STAGES = {
+    '1/16': { title: '1/16 финала', tour: 4, column: 0, expectedMatches: 16 },
+    '1/8': { title: '1/8 финала', tour: 5, column: 0, expectedMatches: 8 },
+    '1/4': { title: '1/4 финала', tour: 6, column: 0, expectedMatches: 4 },
+    'Полуфинал': { title: 'Полуфиналы', tour: 6, column: 1, expectedMatches: 2 },
+    'Финал': { title: 'Финал', tour: 6, column: 2, expectedMatches: 1 }
   };
 
   const normalize = value => (value || '').replace(/\s+/g, ' ').trim();
@@ -185,7 +188,7 @@
   }
 
   function generateBBCode(data) {
-    const stageTitle = data.tour === 5 ? '1/4' : 'Финальные стадии';
+    const stageTitle = data.stage;
 
     const rows = data.matches.map(match => {
       const home = formatTeam(match.home);
@@ -213,11 +216,16 @@
   }
 
   async function main() {
-    if (!Number.isInteger(CONFIG.tournamentId) || !Number.isInteger(CONFIG.tour)) {
-      throw new Error('Проверьте CONFIG: tournamentId и tour должны быть числами.');
+    if (!Number.isInteger(CONFIG.tournamentId)) {
+      throw new Error('Проверьте CONFIG: tournamentId должен быть целым числом.');
     }
 
-    const url = `${BASE_URL}challenge_cup.php?num=${CONFIG.tournamentId}&tour=${CONFIG.tour}`;
+    const stageConfig = STAGES[CONFIG.stage];
+    if (!stageConfig) {
+      throw new Error('Неизвестная стадия: ' + CONFIG.stage + '. Допустимые значения: ' + Object.keys(STAGES).join(', ') + '.');
+    }
+
+    const url = BASE_URL + 'challenge_cup.php?num=' + CONFIG.tournamentId + '&tour=' + stageConfig.tour;
     console.log('[Кубок Вызова] Загружаю:', url);
 
     const response = await fetch(url, { credentials: 'same-origin' });
@@ -233,10 +241,7 @@
       throw new Error(`ID турнира не совпадает: ожидался ${CONFIG.tournamentId}, получен ${actualTournamentId}`);
     }
 
-    const stageTitle = STAGE_NAMES[CONFIG.tour];
-    if (!stageTitle) {
-      throw new Error(`Неизвестная стадия: tour=${CONFIG.tour}. Допустимые значения: 5 и 6.`);
-    }
+    const stageTitle = stageConfig.title;
 
     const bracket = page.querySelector('.cup-bracket');
     if (!bracket) throw new Error('На странице не найдена сетка .cup-bracket');
@@ -244,19 +249,19 @@
     const bracketColumns = [...bracket.querySelectorAll('.cup-bracket-column')];
     if (!bracketColumns.length) throw new Error('В сетке не найдены колонки стадий');
 
-    // tour=5: только четвертьфинальная колонка (4 матча).
-    // tour=6: вся финальная сетка — четвертьфиналы, полуфиналы и финал.
-    const selectedColumns = CONFIG.tour === 5
-      ? bracketColumns.filter(column => column.querySelectorAll('.cup-bracket-match').length === 4).slice(-1)
-      : bracketColumns;
-
-    if (!selectedColumns.length) {
-      throw new Error(`Не найдена колонка четвертьфинала. Колонок на странице: ${bracketColumns.length}`);
+    // Выбираем одну колонку, соответствующую запрошенной стадии.
+    // Для полуфинала и финала используется tour=6, но разные колонки.
+    const selectedColumn = bracketColumns[stageConfig.column];
+    if (!selectedColumn) {
+      throw new Error('Для стадии "' + stageTitle + '" не найдена колонка №' + (stageConfig.column + 1) + '. Колонок на странице: ' + bracketColumns.length);
     }
 
-    if (CONFIG.tour === 6 && selectedColumns.length !== 3) {
-      throw new Error(`Ожидались три колонки финальных стадий (4+2+1 матча), найдено: ${selectedColumns.length}`);
+    const selectedMatchCount = selectedColumn.querySelectorAll('.cup-bracket-match').length;
+    if (selectedMatchCount !== stageConfig.expectedMatches) {
+      throw new Error('Для стадии "' + stageTitle + '" ожидалось ' + stageConfig.expectedMatches + ' матч(ей), найдено: ' + selectedMatchCount + '. Проверьте структуру сетки.');
     }
+
+    const selectedColumns = [selectedColumn];
 
     const matches = selectedColumns.flatMap(column =>
       [...column.querySelectorAll('.cup-bracket-match')].map(parseMatch)
