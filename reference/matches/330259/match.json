@@ -1130,7 +1130,6 @@
       "team_id": 15173,
       "player_id": 6845450,
       "source_sequence": 1,
-      "related_event_id": "330259-e0000",
       "source_records": [
         {
           "source_type": "event_chronicle",
@@ -1138,7 +1137,8 @@
           "chronicle_row_index": 7,
           "raw_text": "Пенальтистом теперь будет Дамиан Бэйли"
         }
-      ]
+      ],
+      "related_event_id": "330259-e039"
     },
     {
       "event_id": "330259-e050",
@@ -1149,7 +1149,6 @@
       "team_id": 330,
       "player_id": 7040411,
       "source_sequence": 2,
-      "related_event_id": "330259-e0000",
       "source_records": [
         {
           "source_type": "event_chronicle",
@@ -1157,7 +1156,8 @@
           "chronicle_row_index": 14,
           "raw_text": "Пенальтистом теперь будет Хонатан Таборга"
         }
-      ]
+      ],
+      "related_event_id": "330259-e044"
     }
   ],
   "shots": [
