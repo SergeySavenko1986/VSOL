@@ -988,6 +988,13 @@
           "selector": ".qh",
           "timeline_index": 31,
           "raw_title_attribute": "87 мин, гол!&lt;span class='lh12 up'&gt; 111%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;1:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Дамиан Бэйли&lt;/b&gt;&lt;br /&gt;с близкой дистанции&lt;br /&gt;пас - Карл Витулин"
+        },
+        {
+          "source_type": "timeline_graph",
+          "selector": ".qh",
+          "timeline_index": 47,
+          "raw_title_attribute": "87 мин, гол!<span class='lh12 up'> 111%</span><div style='float:right; padding-left:10px'><b>1:0</b></div><br /><b>Дамиан Бэйли</b><br />с близкой дистанции<br />пас - Карл Витулин",
+          "representation_role": "goal_icon_duplicate_of_timeline_event_31"
         }
       ]
     },
@@ -1364,6 +1371,13 @@
       "Tournament identifier is not included yet; only competition name and stage have been carried over from the prior match identification.",
       "Chronicle rows without a printed minute are deliberately stored with minute=null; source sequence is preserved.",
       "The match header, weather, stadium, referee, attendance, and other report fields have not yet been mapped into this first event-focused fixture."
+    ],
+    "timeline_qh_nodes_linked": 44,
+    "timeline_qh_unlinked": [
+      0,
+      1,
+      2,
+      3
     ]
   },
   "team_statistics": [
