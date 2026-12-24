@@ -119,7 +119,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 7,
-          "raw_title": "10 мин, сфолил <b>Амин Талал Маджи</b><br />пострадал <b>Ита Лота Фалло</b>"
+          "raw_title_attribute": "10 мин, сфолил &lt;b&gt;Амин Талал Маджи&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Ита Лота Фалло&lt;/b&gt;"
         }
       ],
       "related_event_id": "330259-e002"
@@ -138,7 +138,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 8,
-          "raw_title": "10 мин, штрафной<br /><b>Ричард Грант</b>"
+          "raw_title_attribute": "10 мин, штрафной&lt;br /&gt;&lt;b&gt;Ричард Грант&lt;/b&gt;"
         }
       ]
     },
@@ -155,7 +155,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 39,
-          "raw_title": "10 мин.<br /><b>Амин Талал Маджи</b><br />желтая карточка"
+          "raw_title_attribute": "10 мин.&lt;br /&gt;&lt;b&gt;Амин Талал Маджи&lt;/b&gt;&lt;br /&gt;желтая карточка"
         },
         {
           "source_type": "event_chronicle",
@@ -178,7 +178,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 9,
-          "raw_title": "19 мин, угловой<br /><b>Ита Лота Фалло</b>"
+          "raw_title_attribute": "19 мин, угловой&lt;br /&gt;&lt;b&gt;Ита Лота Фалло&lt;/b&gt;"
         }
       ]
     },
@@ -195,7 +195,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 10,
-          "raw_title": "28 мин, угловой<br /><b>Кваси Донсу</b>"
+          "raw_title_attribute": "28 мин, угловой&lt;br /&gt;&lt;b&gt;Кваси Донсу&lt;/b&gt;"
         }
       ]
     },
@@ -215,7 +215,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 11,
-          "raw_title": "43 мин, сфолил <b>Мэттью Олосунде</b><br />пострадал <b>Татсафон Сисук</b>"
+          "raw_title_attribute": "43 мин, сфолил &lt;b&gt;Мэттью Олосунде&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Татсафон Сисук&lt;/b&gt;"
         }
       ],
       "related_event_id": "330259-e004"
@@ -234,7 +234,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 12,
-          "raw_title": "43 мин, штрафной<br /><b>Ричард Грант</b>"
+          "raw_title_attribute": "43 мин, штрафной&lt;br /&gt;&lt;b&gt;Ричард Грант&lt;/b&gt;"
         }
       ]
     },
@@ -254,7 +254,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 13,
-          "raw_title": "48 мин, сфолил <b>Седу Брэдшоу</b><br />пострадал <b>Мохаммед Оппо</b>"
+          "raw_title_attribute": "48 мин, сфолил &lt;b&gt;Седу Брэдшоу&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Мохаммед Оппо&lt;/b&gt;"
         }
       ],
       "related_event_id": "330259-e006"
@@ -273,7 +273,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 14,
-          "raw_title": "48 мин, штрафной<br /><b>Али Бен Слимане</b>"
+          "raw_title_attribute": "48 мин, штрафной&lt;br /&gt;&lt;b&gt;Али Бен Слимане&lt;/b&gt;"
         }
       ]
     },
@@ -294,7 +294,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 42,
-          "raw_title": "57 мин.<br /><b>Седу Брэдшоу</b> заменен,<br>на поле вышел <b>Саймон Энтони</b>"
+          "raw_title_attribute": "57 мин.&lt;br /&gt;&lt;b&gt;Седу Брэдшоу&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Саймон Энтони&lt;/b&gt;"
         },
         {
           "source_type": "event_chronicle",
@@ -317,7 +317,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 15,
-          "raw_title": "59 мин, угловой<br /><b>Ита Лота Фалло</b>"
+          "raw_title_attribute": "59 мин, угловой&lt;br /&gt;&lt;b&gt;Ита Лота Фалло&lt;/b&gt;"
         }
       ]
     },
@@ -338,7 +338,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 43,
-          "raw_title": "59 мин.<br /><b>Бечир Ибра Малик Диарра</b> заменен,<br>на поле вышел <b>Айле Еладян</b>"
+          "raw_title_attribute": "59 мин.&lt;br /&gt;&lt;b&gt;Бечир Ибра Малик Диарра&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Айле Еладян&lt;/b&gt;"
         },
         {
           "source_type": "event_chronicle",
@@ -362,7 +362,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 4,
-          "raw_title": "60 мин.<br /><b>Нормальная тактика</b>"
+          "raw_title_attribute": "60 мин.&lt;br&gt;&lt;b&gt;Нормальная тактика&lt;/b&gt;"
         },
         {
           "source_type": "event_chronicle",
@@ -389,7 +389,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 44,
-          "raw_title": "61 мин.<br /><b>Андре Гриффит</b> заменен,<br>на поле вышел <b>Ирвин Рид</b>"
+          "raw_title_attribute": "61 мин.&lt;br /&gt;&lt;b&gt;Андре Гриффит&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Ирвин Рид&lt;/b&gt;"
         },
         {
           "source_type": "event_chronicle",
@@ -412,7 +412,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 17,
-          "raw_title": "63 мин, угловой<br /><b>Ита Лота Фалло</b>"
+          "raw_title_attribute": "63 мин, угловой&lt;br /&gt;&lt;b&gt;Ита Лота Фалло&lt;/b&gt;"
         }
       ]
     },
@@ -429,7 +429,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 18,
-          "raw_title": "63 мин, угловой<br /><b>Ита Лота Фалло</b>"
+          "raw_title_attribute": "63 мин, угловой&lt;br /&gt;&lt;b&gt;Ита Лота Фалло&lt;/b&gt;"
         }
       ]
     },
@@ -450,7 +450,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 16,
-          "raw_title": "63 мин, удар в створ 24%, счёт 0:0<br />Ирвин Рид<br />с близкой дистанции<br />пас - Ричард Грант"
+          "raw_title_attribute": "63 мин, удар в створ&lt;span class='lh12 up'&gt; 24%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;0:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Ирвин Рид&lt;/b&gt;&lt;br /&gt;с близкой дистанции&lt;br /&gt;пас - Ричард Грант"
         }
       ]
     },
@@ -471,7 +471,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 45,
-          "raw_title": "63 мин.<br /><b>Кейвуа Лантан</b> заменен,<br>на поле вышел <b>Дамиан Бэйли</b>"
+          "raw_title_attribute": "63 мин.&lt;br /&gt;&lt;b&gt;Кейвуа Лантан&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Дамиан Бэйли&lt;/b&gt;"
         },
         {
           "source_type": "event_chronicle",
@@ -494,7 +494,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 19,
-          "raw_title": "64 мин, угловой<br /><b>Ита Лота Фалло</b>"
+          "raw_title_attribute": "64 мин, угловой&lt;br /&gt;&lt;b&gt;Ита Лота Фалло&lt;/b&gt;"
         }
       ]
     },
@@ -515,7 +515,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 20,
-          "raw_title": "67 мин, удар мимо 35%, счёт 0:0<br />Дамиан Бэйли<br />с дальней дистанции"
+          "raw_title_attribute": "67 мин, удар мимо&lt;span class='lh12 up'&gt; 35%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;0:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Дамиан Бэйли&lt;/b&gt;&lt;br /&gt;с дальней дистанции"
         }
       ]
     },
@@ -535,7 +535,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 21,
-          "raw_title": "68 мин, сфолил <b>Татсафон Сисук</b><br />пострадал <b>Джо Дэвис</b>"
+          "raw_title_attribute": "68 мин, сфолил &lt;b&gt;Татсафон Сисук&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Джо Дэвис&lt;/b&gt;"
         }
       ],
       "related_event_id": "330259-e008"
@@ -554,7 +554,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 22,
-          "raw_title": "68 мин, штрафной<br /><b>Али Бен Слимане</b>"
+          "raw_title_attribute": "68 мин, штрафной&lt;br /&gt;&lt;b&gt;Али Бен Слимане&lt;/b&gt;"
         }
       ]
     },
@@ -571,7 +571,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 40,
-          "raw_title": "68 мин.<br /><b>Татсафон Сисук</b><br />желтая карточка"
+          "raw_title_attribute": "68 мин.&lt;br /&gt;&lt;b&gt;Татсафон Сисук&lt;/b&gt;&lt;br /&gt;желтая карточка"
         },
         {
           "source_type": "event_chronicle",
@@ -597,7 +597,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 23,
-          "raw_title": "69 мин, сфолил <b>Панудеч Майвонг</b><br />пострадал <b>Ричард Грант</b>"
+          "raw_title_attribute": "69 мин, сфолил &lt;b&gt;Панудеч Майвонг&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Ричард Грант&lt;/b&gt;"
         }
       ],
       "related_event_id": "330259-e010"
@@ -616,7 +616,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 24,
-          "raw_title": "69 мин, штрафной<br /><b>Ричард Грант</b>"
+          "raw_title_attribute": "69 мин, штрафной&lt;br /&gt;&lt;b&gt;Ричард Грант&lt;/b&gt;"
         }
       ]
     },
@@ -637,7 +637,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 46,
-          "raw_title": "70 мин. 5 замен: Эстебан Кобосе заменен, на поле вышел Филипе Аугусто"
+          "raw_title_attribute": "70 мин. 5 замен:&lt;ul style='margin:4px 0 0 16px'&gt;&lt;li&gt;&lt;b&gt;Эстебан Кобосе&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Филипе Аугусто&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Амин Талал Маджи&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Джош Киркленд&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Александр Суликовски&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Дича Боманяэ Лиема&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Джо Дэвис&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Отавио Зербини&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Мохаммед Оппо&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Хонатан Таборга&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;"
         },
         {
           "source_type": "event_chronicle",
@@ -664,7 +664,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 46,
-          "raw_title": "70 мин. 5 замен: Амин Талал Маджи заменен, на поле вышел Джош Киркленд"
+          "raw_title_attribute": "70 мин. 5 замен:&lt;ul style='margin:4px 0 0 16px'&gt;&lt;li&gt;&lt;b&gt;Эстебан Кобосе&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Филипе Аугусто&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Амин Талал Маджи&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Джош Киркленд&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Александр Суликовски&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Дича Боманяэ Лиема&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Джо Дэвис&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Отавио Зербини&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Мохаммед Оппо&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Хонатан Таборга&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;"
         },
         {
           "source_type": "event_chronicle",
@@ -691,7 +691,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 46,
-          "raw_title": "70 мин. 5 замен: Александр Суликовски заменен, на поле вышел Дича Боманяэ Лиема"
+          "raw_title_attribute": "70 мин. 5 замен:&lt;ul style='margin:4px 0 0 16px'&gt;&lt;li&gt;&lt;b&gt;Эстебан Кобосе&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Филипе Аугусто&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Амин Талал Маджи&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Джош Киркленд&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Александр Суликовски&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Дича Боманяэ Лиема&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Джо Дэвис&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Отавио Зербини&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Мохаммед Оппо&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Хонатан Таборга&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;"
         },
         {
           "source_type": "event_chronicle",
@@ -718,7 +718,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 46,
-          "raw_title": "70 мин. 5 замен: Джо Дэвис заменен, на поле вышел Отавио Зербини"
+          "raw_title_attribute": "70 мин. 5 замен:&lt;ul style='margin:4px 0 0 16px'&gt;&lt;li&gt;&lt;b&gt;Эстебан Кобосе&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Филипе Аугусто&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Амин Талал Маджи&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Джош Киркленд&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Александр Суликовски&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Дича Боманяэ Лиема&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Джо Дэвис&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Отавио Зербини&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Мохаммед Оппо&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Хонатан Таборга&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;"
         },
         {
           "source_type": "event_chronicle",
@@ -745,7 +745,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 46,
-          "raw_title": "70 мин. 5 замен: Мохаммед Оппо заменен, на поле вышел Хонатан Таборга"
+          "raw_title_attribute": "70 мин. 5 замен:&lt;ul style='margin:4px 0 0 16px'&gt;&lt;li&gt;&lt;b&gt;Эстебан Кобосе&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Филипе Аугусто&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Амин Талал Маджи&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Джош Киркленд&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Александр Суликовски&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Дича Боманяэ Лиема&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Джо Дэвис&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Отавио Зербини&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Мохаммед Оппо&lt;/b&gt; заменен,&lt;br&gt;на поле вышел &lt;b&gt;Хонатан Таборга&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;"
         },
         {
           "source_type": "event_chronicle",
@@ -772,7 +772,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 25,
-          "raw_title": "75 мин, удар мимо 64%, счёт 0:0<br />Татсафон Сисук<br />с близкой дистанции<br />пас - Ричард Грант"
+          "raw_title_attribute": "75 мин, удар мимо&lt;span class='lh12 up'&gt; 64%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;0:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Татсафон Сисук&lt;/b&gt;&lt;br /&gt;с близкой дистанции&lt;br /&gt;пас - Ричард Грант"
         }
       ]
     },
@@ -790,7 +790,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 5,
-          "raw_title": "75 мин.<br /><b>Атакующая тактика</b>"
+          "raw_title_attribute": "75 мин.&lt;br&gt;&lt;b&gt;Атакующая тактика&lt;/b&gt;"
         },
         {
           "source_type": "event_chronicle",
@@ -817,7 +817,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 26,
-          "raw_title": "76 мин, удар мимо 37%, счёт 0:0<br />Филипе Аугусто<br />с близкой дистанции"
+          "raw_title_attribute": "76 мин, удар мимо&lt;span class='lh12 up'&gt; 37%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;0:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Филипе Аугусто&lt;/b&gt;&lt;br /&gt;с близкой дистанции"
         }
       ]
     },
@@ -837,7 +837,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 27,
-          "raw_title": "79 мин, сфолил <b>Мэттью Олосунде</b><br />пострадал <b>Ита Лота Фалло</b>"
+          "raw_title_attribute": "79 мин, сфолил &lt;b&gt;Мэттью Олосунде&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Ита Лота Фалло&lt;/b&gt;"
         }
       ],
       "related_event_id": "330259-e012"
@@ -856,7 +856,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 28,
-          "raw_title": "79 мин, штрафной<br /><b>Ричард Грант</b>"
+          "raw_title_attribute": "79 мин, штрафной&lt;br /&gt;&lt;b&gt;Ричард Грант&lt;/b&gt;"
         }
       ]
     },
@@ -877,7 +877,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 29,
-          "raw_title": "80 мин, удар мимо 93%, счёт 0:0<br />Ричард Грант<br />с близкой дистанции<br />пас - Дамиан Бэйли"
+          "raw_title_attribute": "80 мин, удар мимо&lt;span class='lh12 up'&gt; 93%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;0:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Ричард Грант&lt;/b&gt;&lt;br /&gt;с близкой дистанции&lt;br /&gt;пас - Дамиан Бэйли"
         }
       ]
     },
@@ -894,7 +894,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 30,
-          "raw_title": "84 мин, угловой<br /><b>Кваси Донсу</b>"
+          "raw_title_attribute": "84 мин, угловой&lt;br /&gt;&lt;b&gt;Кваси Донсу&lt;/b&gt;"
         }
       ]
     },
@@ -915,7 +915,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 31,
-          "raw_title": "87 мин, гол! 111%, счёт 1:0<br />Дамиан Бэйли<br />с близкой дистанции<br />пас - Карл Витулин"
+          "raw_title_attribute": "87 мин, гол!&lt;span class='lh12 up'&gt; 111%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;1:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Дамиан Бэйли&lt;/b&gt;&lt;br /&gt;с близкой дистанции&lt;br /&gt;пас - Карл Витулин"
         }
       ]
     },
@@ -935,7 +935,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 32,
-          "raw_title": "88 мин, сфолил <b>Мэттью Олосунде</b><br />пострадал <b>Ной Брэдшоу</b>"
+          "raw_title_attribute": "88 мин, сфолил &lt;b&gt;Мэттью Олосунде&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Ной Брэдшоу&lt;/b&gt;"
         }
       ],
       "related_event_id": "330259-e014"
@@ -954,7 +954,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 33,
-          "raw_title": "88 мин, штрафной<br /><b>Ричард Грант</b>"
+          "raw_title_attribute": "88 мин, штрафной&lt;br /&gt;&lt;b&gt;Ричард Грант&lt;/b&gt;"
         }
       ]
     },
@@ -971,7 +971,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 41,
-          "raw_title": "88 мин.<br /><b>Мэттью Олосунде</b><br />желтая карточка"
+          "raw_title_attribute": "88 мин.&lt;br /&gt;&lt;b&gt;Мэттью Олосунде&lt;/b&gt;&lt;br /&gt;желтая карточка"
         },
         {
           "source_type": "event_chronicle",
@@ -995,7 +995,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 6,
-          "raw_title": "88 мин.<br /><b>Все в атаку</b>"
+          "raw_title_attribute": "88 мин.&lt;br&gt;&lt;b&gt;Все в атаку&lt;/b&gt;"
         },
         {
           "source_type": "event_chronicle",
@@ -1036,7 +1036,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 34,
-          "raw_title": "90<span class=up>+1</span> мин, офсайд<br /><b>Джош Киркленд</b>"
+          "raw_title_attribute": "90&lt;span class=up&gt;+1&lt;/span&gt; мин, офсайд&lt;br /&gt;&lt;b&gt;Джош Киркленд&lt;/b&gt;"
         }
       ]
     },
@@ -1057,7 +1057,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 35,
-          "raw_title": "90+3 мин, удар мимо 53%, счёт 1:0<br />Дамиан Бэйли<br />с близкой дистанции<br />пас - Ирвин Рид"
+          "raw_title_attribute": "90&lt;span class=up&gt;+3&lt;/span&gt; мин, удар мимо&lt;span class='lh12 up'&gt; 53%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;1:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Дамиан Бэйли&lt;/b&gt;&lt;br /&gt;с близкой дистанции&lt;br /&gt;пас - Ирвин Рид"
         }
       ]
     },
@@ -1077,7 +1077,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 36,
-          "raw_title": "90<span class=up>+4</span> мин, сфолил <b>Али Бен Слимане</b><br />пострадал <b>Дамиан Бэйли</b>"
+          "raw_title_attribute": "90&lt;span class=up&gt;+4&lt;/span&gt; мин, сфолил &lt;b&gt;Али Бен Слимане&lt;/b&gt;&lt;br /&gt;пострадал &lt;b&gt;Дамиан Бэйли&lt;/b&gt;"
         }
       ],
       "related_event_id": "330259-e016"
@@ -1096,7 +1096,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 37,
-          "raw_title": "90<span class=up>+4</span> мин, штрафной<br /><b>Ричард Грант</b>"
+          "raw_title_attribute": "90&lt;span class=up&gt;+4&lt;/span&gt; мин, штрафной&lt;br /&gt;&lt;b&gt;Ричард Грант&lt;/b&gt;"
         }
       ]
     },
@@ -1117,7 +1117,7 @@
           "source_type": "timeline_graph",
           "selector": ".qh",
           "timeline_index": 38,
-          "raw_title": "90+5 мин, удар мимо 66%, счёт 1:0<br />Дича Боманяэ Лиема<br />со средней дистанции<br />пас - Джош Киркленд"
+          "raw_title_attribute": "90&lt;span class=up&gt;+5&lt;/span&gt; мин, удар мимо&lt;span class='lh12 up'&gt; 66%&lt;/span&gt;&lt;div style='float:right; padding-left:10px'&gt;&lt;b&gt;1:0&lt;/b&gt;&lt;/div&gt;&lt;br /&gt;&lt;b&gt;Дича Боманяэ Лиема&lt;/b&gt;&lt;br /&gt;со средней дистанции&lt;br /&gt;пас - Джош Киркленд"
         }
       ]
     },
