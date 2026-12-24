@@ -400,6 +400,13 @@
       (a.event_type === "second_yellow" && b.event_type === "yellow_card");
     if (!typeCompatible || eventMinuteKey(a) !== eventMinuteKey(b)) return false;
     if (a.team_id != null && b.team_id != null && a.team_id !== b.team_id) return false;
+    const aSource = a.source_records[0] && a.source_records[0].source_type;
+    const bSource = b.source_records[0] && b.source_records[0].source_type;
+    if (aSource === bSource && aSource === "timeline_graph") {
+      const aRaw = a.source_records[0].raw_title_attribute;
+      const bRaw = b.source_records[0].raw_title_attribute;
+      if (aRaw !== bRaw) return false;
+    }
     if (a.player_id != null && b.player_id != null && a.player_id !== b.player_id) return false;
     if (a.details.player_name && b.details.player_name && a.details.player_name !== b.details.player_name) return false;
     if (a.details.related_player_name && b.details.related_player_name && a.details.related_player_name !== b.details.related_player_name) return false;
@@ -449,7 +456,11 @@
     for (const annotation of roster.events || []) {
       const match = events.find(existing =>
         existing.event_type === annotation.event_type &&
-        existing.player_id != null && existing.player_id === annotation.player_id &&
+        (
+          (existing.player_id != null && existing.player_id === annotation.player_id) ||
+          (existing.details.player_name && annotation.details.player_name &&
+            existing.details.player_name === annotation.details.player_name)
+        ) &&
         (annotation.minute == null || existing.minute == null || existing.minute === annotation.minute)
       );
       if (match) {
