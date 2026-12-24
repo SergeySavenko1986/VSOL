@@ -110,7 +110,10 @@
 
   function chartEventType(text) {
     const s = text.toLowerCase();
-    if (/начало матча|конец матча|тактик/.test(s)) return "tactical_change";
+    if (/начало матча|конец матча|тактик|все в атаку|суператак|атакующ|нормальн|защитн/.test(s)) return "tactical_change";
+    if (/микротравм|получил травм|получила травм|травм/.test(s)) return "injury";
+    if (/вторая желт|вторую желт/.test(s)) return "second_yellow";
+    if (/красн.*карточ|удал[её]н/.test(s)) return "red_card";
     if (/гол!/.test(s)) return "goal";
     if (/удар/.test(s)) return "shot";
     if (/сфолил/.test(s)) return "foul";
@@ -206,10 +209,10 @@
   }
 
   function classifyChronicleRow(row, cells, text, iconTitle) {
-    const label = (iconTitle || "").toLowerCase();
-    const s = text.toLowerCase();
+    const label = (iconTitle || "").toLowerCase().replace(/ё/g, "е");
+    const s = text.toLowerCase().replace(/ё/g, "е");
     if (/послематчевый пенальти/.test(s)) return "penalty_attempt";
-    if (/получает вторую желт|вторая желт.*красн/.test(s)) return "second_yellow";
+    if (/получает вторую желт|получает вторую жёлт|вторая желт.*красн|вторая жёлт.*красн/.test(s)) return "second_yellow";
     if (/красн.*карточ/.test(s) || /удал[её]н/.test(s)) return "red_card";
     if (/получает желт|желтую карточ/.test(s) || /желтая карточка/.test(label)) return "yellow_card";
     if (/микротравм|получил травм|получила травм/.test(s)) return "injury";
@@ -358,7 +361,7 @@
         matchId, "roster_annotation", "img[src]", index, title, cleanText(row),
         { src, class: icon.getAttribute("class"), style: icon.getAttribute("style"), row_class: row ? row.getAttribute("class") : null }, null
       );
-      const s = (src + " " + title).toLowerCase();
+      const s = (src + " " + title).toLowerCase().replace(/ё/g, "е");
       let type = "unknown";
       const details = { player_name: playerName, icon_src: src };
       const time = minuteFromText(title);
