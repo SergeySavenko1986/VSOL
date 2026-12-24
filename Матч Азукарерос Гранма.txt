@@ -98,11 +98,8 @@ var my_chat_color = "#006600"
 var my_chat_bantime = 1
 var my_chat_currtime = 1798131075
 var my_chat_banstatus = 0
-var my_chat_ignored = [48571, 83276, 118464, 140155, 155835]
-var my_chat_adm_ignored = []
-var ws_url="wss://chat.virtualsoccer.ru/connection/websocket"
-var ws_token="eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjI3NjMiLCJleHAiOjE3OTgxOTUwMzIsImluZm8iOnsibmljayI6Iktld2VsbCIsInVpZCI6MTIyNzYzfX0.74BLrbRD8ZW2I6gfmLFCKeNQIon4xFR3_dcKz0L_1fY"
-var mmm = document.getElementById("chat_ent")
+var my_chat_ignored = [];var my_chat_adm_ignored = [];var ws_url="wss://chat.virtualsoccer.ru/connection/websocket"
+var ws_token = "";var mmm = document.getElementById("chat_ent")
 try { mmm.value = localStorage.getItem("chm") } catch(e) {}
 chkPriv()
 mmm.placeholder=" ← напишите здесь своё сообщение, чтобы отправить его в чат"
