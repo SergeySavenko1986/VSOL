@@ -34,19 +34,19 @@ For another match, change `matchId`, `homeTeamId`, and `awayTeamId`. If team IDs
 
 ## Important limitations of prototype 0.2.0
 
-- The parser now extracts the team strength-change breakdown for matches where numeric `#pnts_1` / `#pnts_2` handlers are present. Friendly matches may show only a text notice and no numeric breakdown.
-- This pass still does not parse the complete `RMp` / `jRMp` player objects or the full match passport/statistics/settings sections.
+- The parser extracts the team strength-change breakdown for matches where numeric `#pnts_1` / `#pnts_2` handlers are present. Friendly matches may show only a text notice and no numeric breakdown.
+- This version still does not parse the complete `RMp` / `jRMp` player objects or the full match passport/statistics/settings sections.
 - Timeline player names are retained, but player IDs may remain null where the graph title does not expose IDs.
 - Team assignment on the graph uses the vertical lane and requires `homeTeamId` / `awayTeamId`.
 - Chronicle rows with blank minute/team cells keep those values null. No neighboring value is copied.
 - Shootout attempts are represented as `penalty_attempt` and their attempt ordinal is stored in `details.attempt_number`; no shootout ordinal is treated as a match minute.
 - Unknown rows and markers are returned in `unmatched_source_records` with diagnostics.
-- Reconciliation is intentionally conservative, but this prototype has not yet been validated by executing it against all six repository HTML fixtures. Do not use it as a production parser or overwrite the reference match JSON with its output yet.
+- The parser has been checked with the repository browser regression fixtures: the latest manual browser run passed **5/5 fixtures**. This confirms the covered regression cases, not universal compatibility with every match report or every HTML variant. Do not use it as a production parser or overwrite reference match JSON with its output without a separate review.
 - The complete HTML document is not copied into the output JSON. Extracted raw titles, text and relevant attributes are embedded in `source_records`.
 
-## Next validation step
+## Next validation steps
 
-Run the parser against the six HTML files in the repository, compare the extracted source records with the known event logs, fix mismatches, and only then promote the output into reference match JSON files.
+Expand the fixture set to cover more match types and HTML variants; compare extracted source records with independently verified match data; then extend parsing to the remaining passport, statistics, settings and player-object sections. Promote parser output into reference match JSON only after the relevant fields have been checked.
 
 ## Browser fixture regression runner
 
@@ -60,4 +60,4 @@ A browser-only regression runner is available at `test-fixtures.browser.js`.
 
 The runner is intended for a browser because the parser uses the native `DOMParser`. A Node.js runtime without a DOM implementation cannot execute this parser as-is.
 
-The regression runner has been committed but has not yet been executed in a real browser. Do not interpret its existence as a passing test run.
+The latest manual browser run passed all five fixtures (5/5). This is a regression check of the assertions implemented in the runner; it is not a substitute for broader validation against additional real match reports.
