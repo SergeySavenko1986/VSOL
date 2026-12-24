@@ -7,11 +7,11 @@
   "use strict";
   const base = "https://raw.githubusercontent.com/SergeySavenko1986/VSOL/main/";
   const fixtures = [
-    { file: "Матч Азукарерос Гранма.txt", matchId: "302931", expectShootout: true },
-    { file: "Матч Баракоа Гуантанамо.txt", matchId: "302927" },
-    { file: "Матч Гальехо Цюрих Травма.txt", matchId: "injury-fixture", expectInjury: true },
-    { file: "Матч Метростарс Вестерн КК.txt", matchId: "dismissal-fixture", expectSecondYellow: true },
-    { file: "Матч Сьенфуэгос Флорида.txt", matchId: "302929", expectShootout: true }
+    { file: "Матч Азукарерос Гранма.txt", matchId: "302931", expectShootout: true, expectTeamBreakdown: true },
+    { file: "Матч Баракоа Гуантанамо.txt", matchId: "302927", expectTeamBreakdown: true },
+    { file: "Матч Гальехо Цюрих Травма.txt", matchId: "injury-fixture", expectInjury: true, expectNoTeamBreakdown: true },
+    { file: "Матч Метростарс Вестерн КК.txt", matchId: "dismissal-fixture", expectSecondYellow: true, expectTeamBreakdown: true },
+    { file: "Матч Сьенфуэгос Флорида.txt", matchId: "302929", expectShootout: true, expectTeamBreakdown: true }
   ];
 
   if (!window.VSOLMatchReportParser) {
@@ -50,6 +50,36 @@
 
     const allSourceIds = result.events.flatMap(event => event.source_records.map(source => source.source_record_id));
     assert(allSourceIds.every(Boolean), fixture.file + ": у source record отсутствует ID");
+
+    const breakdown = result.match_evaluation && result.match_evaluation.team_strength_change_breakdown;
+    if (fixture.expectTeamBreakdown) {
+      assert(breakdown && breakdown.status === "parsed", fixture.file + ": не разобрана командная расшифровка");
+      for (const side of ["home", "away"]) {
+        const team = breakdown[side];
+        assert(team && Number.isInteger(team.team_id), fixture.file + ": не определён team_id для " + side);
+        for (const key of ["power_rating", "team_value", "competition", "game_morale", "score_margin",
+          "formation_optimality", "squad_optimality", "calculated_total"]) {
+          assert(typeof team[key] === "number", fixture.file + ": не извлечено " + key + " для " + side);
+        }
+        assert(Number.isInteger(team.actual_gained), fixture.file + ": не извлечён actual_gained для " + side);
+        assert(Number.isInteger(team.actual_lost), fixture.file + ": не извлечён actual_lost для " + side);
+        const sum = ["power_rating", "team_value", "competition", "game_morale", "score_margin",
+          "formation_optimality", "squad_optimality", "growth_prospect", "decline_prospect"]
+          .map(key => team[key]).filter(value => value != null).reduce((a, b) => a + b, 0);
+        assert(Math.abs(sum - team.calculated_total) < 0.001,
+          fixture.file + ": сумма компонентов не совпадает с calculated_total для " + side);
+      }
+      assert(result.match_evaluation.strength_points &&
+        result.match_evaluation.strength_points.home === breakdown.home.actual_gained - breakdown.home.actual_lost &&
+        result.match_evaluation.strength_points.away === breakdown.away.actual_gained - breakdown.away.actual_lost,
+        fixture.file + ": strength_points не согласованы с фактическими счётчиками");
+    }
+    if (fixture.expectNoTeamBreakdown) {
+      assert(breakdown && breakdown.status === "not_applicable_or_unavailable",
+        fixture.file + ": ожидалось отсутствие числовой разбивки (товарищеский матч)");
+      assert(result.match_evaluation.strength_points === null,
+        fixture.file + ": нельзя вычислять командные баллы при отсутствии числовых счётчиков");
+    }
 
     const injuries = result.events.filter(event => event.event_type === "injury");
     const secondYellows = result.events.filter(event => event.event_type === "second_yellow");
@@ -97,6 +127,7 @@
       secondYellows: secondYellows.length,
       directReds: reds.length,
       shootoutAttempts: shootout.length,
+      teamBreakdown: breakdown ? breakdown.status : "missing",
       status: "PASS"
     });
   }
