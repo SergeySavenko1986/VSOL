@@ -6,7 +6,7 @@
 (function (root) {
   "use strict";
 
-  const VERSION = "0.2.0";
+  const VERSION = "0.3.0";
   const EVENT_TYPES = new Set([
     "goal", "shot", "foul", "free_kick_awarded", "corner",
     "yellow_card", "second_yellow", "red_card", "substitution",
@@ -638,7 +638,9 @@
     const teamStrengthBreakdown = parseTeamStrengthChangeBreakdown(doc, options);
 
     return {
-      schema_version: "2.0.0",
+      result_type: "partial_extraction",
+      output_schema_version: "1.0.0",
+      event_schema_version: "2.0.0",
       parser_version: VERSION,
       source_archive: {
         format_version: "1.0",
