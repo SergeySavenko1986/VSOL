@@ -4,9 +4,9 @@
     "provider": "VirtualSoccer",
     "url": "https://www.virtualsoccer.ru/viewmatch.php?day=26665&match_id=330259",
     "match_id": 330259,
-    "day": 26665,
     "captured_format": "HTML fixture supplied by user",
-    "security_note": "Do not store session tokens, cookies, chat credentials, or other authenticated session data from the original HTML."
+    "security_note": "Do not store session tokens, cookies, chat credentials, or other authenticated session data from the original HTML.",
+    "url_day_parameter": 26665
   },
   "match": {
     "home_team": {
@@ -229,7 +229,7 @@
       "minute": 10,
       "added_time": 0,
       "display_minute": "10",
-      "team_id": "15173",
+      "team_id": 15173,
       "player_id": 6893152,
       "related_event_id": "330259-e001",
       "source_records": [
@@ -326,7 +326,7 @@
       "minute": 43,
       "added_time": 0,
       "display_minute": "43",
-      "team_id": "15173",
+      "team_id": 15173,
       "player_id": 6893152,
       "related_event_id": "330259-e003",
       "source_records": [
@@ -365,7 +365,7 @@
       "minute": 48,
       "added_time": 0,
       "display_minute": "48",
-      "team_id": "15173",
+      "team_id": 330,
       "player_id": 9430692,
       "related_event_id": "330259-e005",
       "source_records": [
@@ -651,7 +651,7 @@
       "minute": 68,
       "added_time": 0,
       "display_minute": "68",
-      "team_id": "15173",
+      "team_id": 330,
       "player_id": 9430692,
       "related_event_id": "330259-e007",
       "source_records": [
@@ -714,7 +714,7 @@
       "minute": 69,
       "added_time": 0,
       "display_minute": "69",
-      "team_id": "15173",
+      "team_id": 15173,
       "player_id": 6893152,
       "related_event_id": "330259-e009",
       "source_records": [
@@ -960,7 +960,7 @@
       "minute": 79,
       "added_time": 0,
       "display_minute": "79",
-      "team_id": "15173",
+      "team_id": 15173,
       "player_id": 6893152,
       "related_event_id": "330259-e011",
       "source_records": [
@@ -1072,7 +1072,7 @@
       "minute": 88,
       "added_time": 0,
       "display_minute": "88",
-      "team_id": "15173",
+      "team_id": 15173,
       "player_id": 6893152,
       "related_event_id": "330259-e013",
       "source_records": [
@@ -1217,7 +1217,7 @@
       "minute": 90,
       "added_time": 4,
       "display_minute": "90+4",
-      "team_id": "15173",
+      "team_id": 15173,
       "player_id": 6893152,
       "related_event_id": "330259-e015",
       "source_records": [
@@ -1415,9 +1415,8 @@
       "penalty_taker_changes": 2
     },
     "unresolved": [
-      "Tournament identifier is not included yet; only competition name and stage have been carried over from the prior match identification.",
-      "Chronicle rows without a printed minute are deliberately stored with minute=null; source sequence is preserved.",
-      "The match header, weather, stadium, referee, attendance, and other report fields have not yet been mapped into this first event-focused fixture."
+      "The referee field has not yet been identified in the inspected HTML.",
+      "The exact DOM selectors for some header and team-statistics fields must be confirmed against additional match fixtures before implementation is treated as template-independent."
     ],
     "timeline_qh_nodes_linked": 44,
     "timeline_qh_unlinked": [
@@ -1429,7 +1428,16 @@
     "chronicle_rows_linked": 19,
     "chronicle_rows_unlinked": [],
     "timeline_qh_linked_including_team_settings": 48,
-    "timeline_qh_unlinked_including_team_settings": []
+    "timeline_qh_unlinked_including_team_settings": [],
+    "data_quality_checks": {
+      "team_id_type": "all event team_id values are numeric",
+      "event_player_team_consistency": "checked against player_roster; neutral/related participants may belong to the opposing team",
+      "free_kick_team_assignment": "team_id follows the team of the listed free-kick taker",
+      "all_timeline_markers_linked": true,
+      "all_chronicle_rows_linked": true,
+      "event_links_resolve": true,
+      "shot_event_links_resolve": true
+    }
   },
   "team_statistics": [
     {
