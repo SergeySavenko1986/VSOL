@@ -95,7 +95,19 @@
         "aggression": "normal",
         "atmosphere_percent": 3,
         "motivation": "обычный",
-        "source": "match_settings_table"
+        "source": "match_settings_table",
+        "source_records": [
+          {
+            "source_type": "match_settings_table",
+            "field_group": "formation_tactic_style_defense_aggression_motivation"
+          },
+          {
+            "source_type": "timeline_graph",
+            "selector": ".qh",
+            "timeline_index": 0,
+            "raw_title_attribute": "начало матча<br><b>Суперзащитная тактика</b>"
+          }
+        ]
       },
       {
         "team_id": 330,
@@ -107,19 +119,47 @@
         "aggression": "normal",
         "atmosphere_percent": 3,
         "motivation": "супер",
-        "source": "match_settings_table"
+        "source": "match_settings_table",
+        "source_records": [
+          {
+            "source_type": "match_settings_table",
+            "field_group": "formation_tactic_style_defense_aggression_motivation"
+          },
+          {
+            "source_type": "timeline_graph",
+            "selector": ".qh",
+            "timeline_index": 1,
+            "raw_title_attribute": "начало матча<br><b>Суперзащитная тактика</b>"
+          }
+        ]
       }
     ],
     "final": [
       {
         "team_id": 15173,
         "tactic": "normal",
-        "source": "timeline_graph"
+        "source": "timeline_graph",
+        "source_records": [
+          {
+            "source_type": "timeline_graph",
+            "selector": ".qh",
+            "timeline_index": 2,
+            "raw_title_attribute": "конец матча<br><b>Нормальная тактика</b>"
+          }
+        ]
       },
       {
         "team_id": 330,
         "tactic": "all_out_attack",
-        "source": "timeline_graph"
+        "source": "timeline_graph",
+        "source_records": [
+          {
+            "source_type": "timeline_graph",
+            "selector": ".qh",
+            "timeline_index": 3,
+            "raw_title_attribute": "конец матча<br><b>Все в атаку</b>"
+          }
+        ]
       }
     ],
     "changes": [
@@ -995,6 +1035,13 @@
           "timeline_index": 47,
           "raw_title_attribute": "87 мин, гол!<span class='lh12 up'> 111%</span><div style='float:right; padding-left:10px'><b>1:0</b></div><br /><b>Дамиан Бэйли</b><br />с близкой дистанции<br />пас - Карл Витулин",
           "representation_role": "goal_icon_duplicate_of_timeline_event_31"
+        },
+        {
+          "source_type": "event_chronicle",
+          "selector": "table row",
+          "chronicle_row_index": 17,
+          "chronicle_sequence": 17,
+          "raw_text": "87 Лимерс Дамиан Бэйли, удар с близкого расстояния (пас - Карл Витулин) 1:0"
         }
       ]
     },
@@ -1378,7 +1425,11 @@
       1,
       2,
       3
-    ]
+    ],
+    "chronicle_rows_linked": 19,
+    "chronicle_rows_unlinked": [],
+    "timeline_qh_linked_including_team_settings": 48,
+    "timeline_qh_unlinked_including_team_settings": []
   },
   "team_statistics": [
     {
