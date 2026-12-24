@@ -505,3 +505,104 @@ Fixture 330259 — базовая регрессия, но одного матч
 
 Таким образом, JSON сохраняет происхождение каждого нормализованного факта и позволяет пересматривать правила reconciliation без повторного получения страницы, не превращаясь в копию всего сайта.
 
+## 22. Канонический контракт нормализованного события — schema v2
+
+Начиная с `schema_version = "2.0"`, каждое событие использует один и тот же верхнеуровневый набор ключей:
+
+```json
+{
+  "event_id": "330259-e001",
+  "sequence": 1,
+  "event_type": "foul",
+  "minute": 10,
+  "added_time": 0,
+  "display_minute": "10",
+  "team_id": 330,
+  "player_id": 6433589,
+  "related_player_id": 7045727,
+  "related_event_ids": ["330259-e002"],
+  "details": {
+    "player_role": "offender",
+    "related_player_role": "fouled_player"
+  },
+  "source_records": [
+    {
+      "source_record_id": "330259-e001-src-01",
+      "source_type": "timeline_graph",
+      "selector": ".qh",
+      "source_index": 7,
+      "source_sequence": null,
+      "raw_title_attribute": "10 мин, сфолил ...",
+      "raw_text": null,
+      "attributes": {}
+    }
+  ]
+}
+```
+
+### 22.1. Обязательные верхнеуровневые поля
+
+| Поле | Тип | Правило |
+|---|---|---|
+| `event_id` | string | Уникально в пределах матча |
+| `sequence` | integer | Порядок события в итоговом массиве |
+| `event_type` | string | Тип из словаря или `unknown` |
+| `minute` | integer/null | Игровая минута; null, если источник её не задаёт |
+| `added_time` | integer/null | 0 при обычной минуте; null при minute=null |
+| `display_minute` | string/null | Например, "90+3"; null при неизвестной минуте |
+| `team_id` | integer/null | ID команды |
+| `player_id` | integer/null | Основной участник события |
+| `related_player_id` | integer/null | Второй участник, если есть |
+| `related_event_ids` | array[string] | Всегда массив; пустой, если связей нет |
+| `details` | object | Все поля, специфичные для типа события |
+| `source_records` | array[object] | Все связанные исходные записи |
+
+Все поля присутствуют в каждом событии. Неизвестное значение — `null`, отсутствие связей — пустой массив, отсутствие деталей — пустой объект. Не вводить типы/роли только по совпадению минуты.
+
+### 22.2. Политика времени
+
+- Обычная 10-я минута: `minute=10`, `added_time=0`, `display_minute="10"`.
+- 90+3: `minute=90`, `added_time=3`, `display_minute="90+3"`.
+- Строка без указанной минуты: все три временных поля `null`; порядковый номер источника хранить в source record / details, но не подставлять минуту соседней записи.
+- Попытки серии пенальти после матча должны иметь отдельный тип `penalty_attempt` и собственное поле `attempt_number` в `details`; номер попытки не записывать как игровую минуту.
+
+### 22.3. Политика details
+
+Никаких дополнительных event-specific полей на верхнем уровне. Примеры:
+- удар: `shot_result`, `accumulation_percent`, `distance`, `passer_player_id`;
+- замена: `incoming_player_id`, `outgoing_player_id`, `substitution_group_id`;
+- тактика: `tactic`;
+- изменение грубости: `aggression`;
+- фол: `player_role`, `related_player_role`;
+- карточка: `card_kind`, `dismissal`;
+- травма: `injury_kind`, `duration_matches`, `left_team_short`;
+- пенальти: `attempt_number`, `result`, `score_after_attempt`, `is_shootout`.
+
+Связи на другие события — только через `related_event_ids`; одиночная связь тоже представляется массивом из одного ID.
+
+### 22.4. Контракт исходной записи
+
+Каждый source record использует единый набор ключей:
+`source_record_id`, `source_type`, `selector`, `source_index`, `source_sequence`, `raw_title_attribute`, `raw_text`, `attributes`.
+
+- `source_record_id` уникален в пределах матча.
+- `source_index` — индекс элемента/строки в конкретном DOM-источнике.
+- `source_sequence` — фактический порядок записи в текстовой хронике/источнике, если он есть.
+- `raw_title_attribute` и `raw_text` сохраняют извлечённое исходное значение; отсутствующее поле — null.
+- `attributes` хранит дополнительные реальные атрибуты (class, src, alt и т. п.) без выдуманных значений.
+- Если важная структура не выражается атрибутами, разрешён очищенный `raw_html_fragment` внутри `attributes`.
+
+### 22.5. Типы событий
+
+Базовый словарь v2: `goal`, `shot`, `foul`, `free_kick_awarded`, `corner`, `yellow_card`, `second_yellow`, `red_card`, `substitution`, `offside`, `tactical_change`, `aggression_change`, `penalty_taker_change`, `injury`, `penalty_awarded`, `penalty_attempt`, `unknown`.
+
+Не создавать искусственную красную карточку там, где источник сообщает только вторую жёлтую: сохранять `event_type="second_yellow"`, а факт удаления указывать в `details.dismissal=true`. Прямое удаление — `red_card`. Это различие сохраняет реальную формулировку источника.
+
+### 22.6. Группировка замен и неизвестные источники
+
+Каждая замена — отдельное событие. Для одного исходного группового маркера все раскрытые замены получают общий `details.substitution_group_id`; сам исходный маркер сохраняется в каждом связанном source record с одним и тем же `source_record_id`, если он подтверждает всю группу. Неизвестные и несопоставленные source records остаются в корневом `unmatched_source_records[]`.
+
+### 22.7. Обратная совместимость
+
+Схема v2 несовместима с прежней вариативной формой событий: event-specific поля перенесены внутрь `details`, а `related_event_id` заменён массивом `related_event_ids`. Поэтому изменение сопровождается повышением `schema_version` и миграцией эталонного JSON. Не смешивать v1 и v2 в одном массиве.
+
