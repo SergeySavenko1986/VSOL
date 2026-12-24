@@ -1,5 +1,5 @@
 /*
- * Browser-only fixture test runner for VSOLMatchReportParser 0.1.0.
+ * Browser-only fixture test runner for VSOLMatchReportParser 0.3.0.
  * Load match-report-parser.js first, then paste/run this file in DevTools.
  * The fixtures are fetched as data; no fixture scripts are executed.
  */
@@ -30,6 +30,10 @@
     const html = await response.text();
     const result = window.VSOLMatchReportParser.parseMatchReport(html, { matchId: fixture.matchId });
 
+    assert(result.result_type === "partial_extraction", fixture.file + ": неверно обозначен тип результата");
+    assert(result.output_schema_version === "1.0.0", fixture.file + ": неверная версия схемы результата извлечения");
+    assert(result.event_schema_version === "2.0.0", fixture.file + ": неверная версия конверта событий");
+    assert(!Object.prototype.hasOwnProperty.call(result, "schema_version"), fixture.file + ": частичный результат ошибочно помечен версией полной match.json");
     assert(Array.isArray(result.events), fixture.file + ": events не является массивом");
     assert(Array.isArray(result.unmatched_source_records), fixture.file + ": нет unmatched_source_records");
 
