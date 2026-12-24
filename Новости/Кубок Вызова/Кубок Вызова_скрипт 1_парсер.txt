@@ -281,7 +281,7 @@
     const data = {
       source: url,
       tournamentId: CONFIG.tournamentId,
-      tour: CONFIG.tour,
+      tour: stageConfig.tour,
       stage: stageTitle,
       parsedAt: new Date().toISOString(),
       matchCount: validMatches.length,
