@@ -4,7 +4,7 @@
   // Настройки: укажи ID турнира и нужную стадию.
   const CONFIG = {
     tournamentId: 128351,
-    stage: '1/4'
+    stage: 'Полуфинал'
   };
 
   const BASE_URL = 'https://www.virtualsoccer.ru/';
