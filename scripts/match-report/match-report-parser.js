@@ -652,10 +652,12 @@
       },
       match_evaluation: {
         team_strength_change_breakdown: teamStrengthBreakdown,
-        strength_points: teamStrengthBreakdown.home && teamStrengthBreakdown.away ? {
-          home: teamStrengthBreakdown.home.actual_gained - teamStrengthBreakdown.home.actual_lost,
-          away: teamStrengthBreakdown.away.actual_gained - teamStrengthBreakdown.away.actual_lost
-        } : null
+        strength_points: teamStrengthBreakdown.home && teamStrengthBreakdown.away &&
+          teamStrengthBreakdown.home.actual_gained != null && teamStrengthBreakdown.home.actual_lost != null &&
+          teamStrengthBreakdown.away.actual_gained != null && teamStrengthBreakdown.away.actual_lost != null ? {
+            home: teamStrengthBreakdown.home.actual_gained - teamStrengthBreakdown.home.actual_lost,
+            away: teamStrengthBreakdown.away.actual_gained - teamStrengthBreakdown.away.actual_lost
+          } : null
       },
       events: reconciled.events,
       unmatched_source_records: reconciled.unmatched_source_records,
