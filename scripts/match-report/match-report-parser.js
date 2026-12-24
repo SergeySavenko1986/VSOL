@@ -495,6 +495,135 @@
     return { events, unmatched_source_records: unmatched, diagnostics };
   }
 
+
+  function extractHandlerBody(scriptsText, buttonId) {
+    const startToken = '$("#' + buttonId + '").click(function() {';
+    const start = scriptsText.indexOf(startToken);
+    if (start < 0) return null;
+    const bodyStart = start + startToken.length;
+    const end = scriptsText.indexOf("\n})", bodyStart);
+    return end < 0 ? null : scriptsText.slice(bodyStart, end);
+  }
+
+  function readHandlerNumber(body, selector, chainedShow) {
+    if (!body) return null;
+    const showPart = chainedShow ? '(?:\\.show\\(\\))?' : '';
+    const re = new RegExp('\\$\\("#' + selector + '"\\)' + showPart +
+      '\\.html\\("<b>([+-]?\\d+(?:\\.\\d+)?)<\\\\/b>"\\)');
+    const match = body.match(re);
+    return match ? Number(match[1]) : null;
+  }
+
+  function readHeaderPointCount(button, iconName) {
+    if (!button) return null;
+    const cell = button.closest("td");
+    if (!cell) return null;
+    const icon = cell.querySelector('img[src*="' + iconName + '.svg"]');
+    if (!icon) return null;
+    const valueNode = icon.nextElementSibling;
+    if (!valueNode) return null;
+    const value = Number(cleanText(valueNode).replace(",", "."));
+    return Number.isInteger(value) && value >= 0 ? value : null;
+  }
+
+  function readTeamIdFromHeader(button, sideIndex) {
+    if (!button) return null;
+    const row = button.closest("tr");
+    if (!row) return null;
+    const links = Array.from(row.querySelectorAll('a[href*="roster.php?num="]'));
+    const link = links[sideIndex];
+    const match = link && (link.getAttribute("href") || "").match(/[?&]num=(\d+)/);
+    return match ? Number(match[1]) : null;
+  }
+
+  function parseOneTeamStrengthBreakdown(body, button, teamId) {
+    if (!body || readHandlerNumber(body, "ps8", false) == null) return null;
+    const fieldMap = {
+      ps1: "power_rating",
+      ps2: "team_value",
+      ps3: "competition",
+      ps4: "game_morale",
+      ps5: "score_margin",
+      ps6: "formation_optimality",
+      ps7: "squad_optimality"
+    };
+    const result = { team_id: teamId == null ? null : Number(teamId) };
+    for (const [id, key] of Object.entries(fieldMap)) {
+      result[key] = readHandlerNumber(body, id, false);
+    }
+    result.calculated_total = readHandlerNumber(body, "ps8", false);
+
+    const labelMatch = body.match(/\$\("#psC1"\)\.show\(\)\.html\("([^"]+)"\)/);
+    const prospectValue = readHandlerNumber(body, "psC2", true);
+    result.growth_prospect = null;
+    result.decline_prospect = null;
+    if (labelMatch && prospectValue != null) {
+      const label = labelMatch[1].toLowerCase().replace(/ё/g, "е");
+      if (/перспективность роста/.test(label)) result.growth_prospect = prospectValue;
+      else if (/перспективность падения/.test(label)) result.decline_prospect = prospectValue;
+    }
+
+    result.best_player_bonus = /\$\("#trb"\)\.show\(\)/.test(body) ? 1.0 : 0.0;
+    result.actual_gained = readHeaderPointCount(button, "up");
+    result.actual_lost = readHeaderPointCount(button, "dn");
+    result.unavailable_fields = [];
+    for (const key of Object.values(fieldMap)) {
+      if (result[key] == null) result.unavailable_fields.push(key);
+    }
+    if (result.calculated_total == null) result.unavailable_fields.push("calculated_total");
+    if (result.actual_gained == null) result.unavailable_fields.push("actual_gained");
+    if (result.actual_lost == null) result.unavailable_fields.push("actual_lost");
+    return result;
+  }
+
+  function parseTeamStrengthChangeBreakdown(doc, options) {
+    const scriptsText = Array.from(doc.querySelectorAll("script"))
+      .map(script => script.textContent || "")
+      .join("\n");
+    const homeButton = doc.querySelector("#pnts_1");
+    const awayButton = doc.querySelector("#pnts_2");
+    const homeId = options.homeTeamId != null ? Number(options.homeTeamId) : readTeamIdFromHeader(homeButton, 0);
+    const awayId = options.awayTeamId != null ? Number(options.awayTeamId) : readTeamIdFromHeader(awayButton, 1);
+    const homeBody = extractHandlerBody(scriptsText, "pnts_1");
+    const awayBody = extractHandlerBody(scriptsText, "pnts_2");
+    const home = parseOneTeamStrengthBreakdown(homeBody, homeButton, homeId);
+    const away = parseOneTeamStrengthBreakdown(awayBody, awayButton, awayId);
+
+    if (!home && !away) {
+      return {
+        status: "not_applicable_or_unavailable",
+        home: null,
+        away: null,
+        diagnostics: [{
+          code: "TEAM_STRENGTH_BREAKDOWN_NOT_FOUND",
+          message: "В отчёте не найдены числовые обработчики расшифровки командных баллов. Возможно, это товарищеский матч или изменённая разметка."
+        }]
+      };
+    }
+    const diagnostics = [];
+    if (!home) diagnostics.push({ code: "HOME_TEAM_BREAKDOWN_NOT_FOUND", message: "Не извлечена расшифровка домашней команды." });
+    if (!away) diagnostics.push({ code: "AWAY_TEAM_BREAKDOWN_NOT_FOUND", message: "Не извлечена расшифровка гостевой команды." });
+    for (const [side, team] of [["home", home], ["away", away]]) {
+      if (!team) continue;
+      const components = [
+        team.power_rating, team.team_value, team.competition, team.game_morale,
+        team.score_margin, team.formation_optimality, team.squad_optimality,
+        team.growth_prospect, team.decline_prospect
+      ].filter(value => value != null);
+      const sum = components.reduce((total, value) => total + value, 0);
+      if (Math.abs(sum - team.calculated_total) > 0.001) {
+        diagnostics.push({
+          code: "TEAM_STRENGTH_TOTAL_MISMATCH",
+          side,
+          calculated_from_components: Number(sum.toFixed(3)),
+          displayed_total: team.calculated_total
+        });
+      }
+      if (team.team_id == null) diagnostics.push({ code: "TEAM_ID_NOT_FOUND", side });
+    }
+    return { status: home && away ? "parsed" : "partial", home, away, diagnostics };
+  }
+
   function parseMatchReport(html, options) {
     options = Object.assign({}, options || {});
     if (!options.matchId) {
@@ -506,6 +635,7 @@
     const chronicle = parseEventChronicle(doc, options);
     const roster = parseRosterAnnotations(doc, options);
     const reconciled = reconcileSources(graph, chronicle, roster, options);
+    const teamStrengthBreakdown = parseTeamStrengthChangeBreakdown(doc, options);
 
     return {
       schema_version: "2.0.0",
@@ -520,6 +650,13 @@
         match_id: options.matchId,
         canonical_url: doc.querySelector('link[rel="canonical"]')?.getAttribute("href") || null
       },
+      match_evaluation: {
+        team_strength_change_breakdown: teamStrengthBreakdown,
+        strength_points: teamStrengthBreakdown.home && teamStrengthBreakdown.away ? {
+          home: teamStrengthBreakdown.home.actual_gained - teamStrengthBreakdown.home.actual_lost,
+          away: teamStrengthBreakdown.away.actual_gained - teamStrengthBreakdown.away.actual_lost
+        } : null
+      },
       events: reconciled.events,
       unmatched_source_records: reconciled.unmatched_source_records,
       diagnostics: {
@@ -527,6 +664,7 @@
         event_chronicle: chronicle.diagnostics,
         roster_annotations: roster.diagnostics,
         reconciliation: reconciled.diagnostics,
+        team_strength_change_breakdown: teamStrengthBreakdown.diagnostics,
         counts: {
           timeline_markers: graph.marker_count || 0,
           chronicle_rows: chronicle.row_count || 0,
@@ -544,6 +682,7 @@
     parseTimelineGraph,
     parseEventChronicle,
     parseRosterAnnotations,
+    parseTeamStrengthChangeBreakdown,
     reconcileSources
   };
 })(typeof window !== "undefined" ? window : globalThis);
