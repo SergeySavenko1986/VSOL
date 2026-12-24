@@ -2043,6 +2043,45 @@
     "strength_points": {
       "home": 6,
       "away": -1
+    },
+    "team_strength_change_breakdown": {
+      "home": {
+        "team_id": 15173,
+        "power_rating": 1,
+        "team_value": 0,
+        "competition": 1.5,
+        "game_morale": 0.5,
+        "score_margin": 0,
+        "formation_optimality": 0,
+        "squad_optimality": 0.5,
+        "growth_prospect": 1.5,
+        "decline_prospect": null,
+        "calculated_total": 5,
+        "best_player_bonus": 1,
+        "actual_gained": 6,
+        "actual_lost": 0,
+        "unavailable_fields": []
+      },
+      "away": {
+        "team_id": 330,
+        "power_rating": -1,
+        "team_value": 0,
+        "competition": 1.5,
+        "game_morale": -1,
+        "score_margin": 0,
+        "formation_optimality": 0,
+        "squad_optimality": 0,
+        "growth_prospect": null,
+        "decline_prospect": null,
+        "calculated_total": -0.5,
+        "best_player_bonus": 0,
+        "actual_gained": 0,
+        "actual_lost": 1,
+        "unavailable_fields": [
+          "growth_prospect",
+          "decline_prospect"
+        ]
+      }
     }
   },
   "player_roster": [
