@@ -42,7 +42,7 @@ For another match, change `matchId`, `homeTeamId`, and `awayTeamId`. If team IDs
 - Chronicle rows with blank minute/team cells keep those values null. No neighboring value is copied.
 - Shootout attempts are represented as `penalty_attempt` and their attempt ordinal is stored in `details.attempt_number`; no shootout ordinal is treated as a match minute.
 - Unknown rows and markers are returned in `unmatched_source_records` with diagnostics.
-- The previous manual browser run (before prototype 0.3.0) passed **5/5 fixtures**. Prototype 0.3.0 adds assertions for the partial-output metadata; its five-fixture browser run is pending. A successful run confirms only the covered regression cases, not universal compatibility with every match report or every HTML variant. Do not use it as a production parser or overwrite reference match JSON with its output without a separate review.
+- Prototype 0.3.0 passed the manual browser regression run: **5/5 fixtures**. The run checks the partial-output metadata, event v2 envelope, injury and dismissal cases, shootout attempts, and team strength-change breakdown where applicable. This confirms only the covered regression cases, not universal compatibility with every match report or every HTML variant. Do not use it as a production parser or overwrite reference match JSON with its output without a separate review.
 - The complete HTML document is not copied into the output JSON. Extracted raw titles, text and relevant attributes are embedded in `source_records`.
 
 ## Next validation steps
