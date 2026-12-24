@@ -132,6 +132,54 @@
     });
   }
 
+  // Полная контрольная выгрузка чисел командной расшифровки для ручной сверки с отчётами.
+  const breakdownRows = [];
+  const breakdownDiagnostics = [];
+  for (const fixture of fixtures) {
+    if (!fixture.expectTeamBreakdown) continue;
+    const url = base + encodeURIComponent(fixture.file).replace(/%2F/g, "/");
+    const response = await fetch(url, { cache: "no-store" });
+    assert(response.ok, "Не удалось повторно загрузить fixture для числовой выгрузки: " + fixture.file);
+    const html = await response.text();
+    const parsed = window.VSOLMatchReportParser.parseMatchReport(html, { matchId: fixture.matchId });
+    const breakdown = parsed.match_evaluation.team_strength_change_breakdown;
+    for (const side of ["home", "away"]) {
+      const team = breakdown && breakdown[side];
+      if (!team) continue;
+      breakdownRows.push({
+        fixture: fixture.file,
+        side,
+        team_id: team.team_id,
+        power_rating: team.power_rating,
+        team_value: team.team_value,
+        competition: team.competition,
+        game_morale: team.game_morale,
+        score_margin: team.score_margin,
+        formation_optimality: team.formation_optimality,
+        squad_optimality: team.squad_optimality,
+        growth_prospect: team.growth_prospect,
+        decline_prospect: team.decline_prospect,
+        calculated_total: team.calculated_total,
+        best_player_bonus: team.best_player_bonus,
+        actual_gained: team.actual_gained,
+        actual_lost: team.actual_lost,
+        unavailable_fields: (team.unavailable_fields || []).join(", ")
+      });
+    }
+    for (const diagnostic of (breakdown && breakdown.diagnostics) || []) {
+      breakdownDiagnostics.push({ fixture: fixture.file, ...diagnostic });
+    }
+  }
+
+  console.log("ПОЛНАЯ ЧИСЛОВАЯ ВЫГРУЗКА TEAM STRENGTH BREAKDOWN:");
+  console.table(breakdownRows);
+  console.log("ДИАГНОСТИКИ TEAM STRENGTH BREAKDOWN:");
+  console.table(breakdownDiagnostics);
+  window.VSOL_TEAM_STRENGTH_BREAKDOWN_DATA = breakdownRows;
+  window.VSOL_TEAM_STRENGTH_BREAKDOWN_DIAGNOSTICS = breakdownDiagnostics;
+  console.log("Для копирования: copy(window.VSOL_TEAM_STRENGTH_BREAKDOWN_DATA)");
+  console.log("Для копирования диагностик: copy(window.VSOL_TEAM_STRENGTH_BREAKDOWN_DIAGNOSTICS)");
+
   console.table(results);
   window.VSOL_MATCH_REPORT_TEST_RESULTS = results;
   return results;
