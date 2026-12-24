@@ -103,13 +103,13 @@
   function parseChartTitle(raw, doc) {
     const holder = doc.createElement("div");
     holder.innerHTML = String(raw || "").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&amp;/gi, "&");
-    const plain = cleanText(holder);
+    const plain = cleanText(holder).replace(/ё/g, "е");
     const boldNames = Array.from(holder.querySelectorAll("b")).map(cleanText).filter(Boolean);
     return { plain, boldNames };
   }
 
   function chartEventType(text) {
-    const s = text.toLowerCase();
+    const s = text.toLowerCase().replace(/ё/g, "е");
     if (/начало матча|конец матча|тактик|все в атаку|суператак|атакующ|нормальн|защитн/.test(s)) return "tactical_change";
     if (/микротравм|получил травм|получила травм|травм/.test(s)) return "injury";
     if (/вторая желт|вторую желт/.test(s)) return "second_yellow";
@@ -354,7 +354,9 @@
       const title = icon.getAttribute("title") || "";
       const row = icon.closest("tr");
       const anchor = row && row.querySelector('a[href*="player.php?num="]');
-      const link = anchor ? playerLinks(anchor)[0] : null;
+      // Ignore timeline graph markers: roster annotations must belong to an actual player row.
+      if (!row || !anchor) return;
+      const link = playerLinks(anchor)[0];
       const playerId = link ? link.player_id : null;
       const playerName = link ? link.name : null;
       const source = sourceRecord(
@@ -402,6 +404,8 @@
       (a.event_type === "yellow_card" && b.event_type === "second_yellow") ||
       (a.event_type === "second_yellow" && b.event_type === "yellow_card");
     if (!typeCompatible || eventMinuteKey(a) !== eventMinuteKey(b)) return false;
+    // Unknown-minute events are never auto-merged: identical type/player is not sufficient proof.
+    if (a.minute == null) return false;
     if (a.team_id != null && b.team_id != null && a.team_id !== b.team_id) return false;
     const aSource = a.source_records[0] && a.source_records[0].source_type;
     const bSource = b.source_records[0] && b.source_records[0].source_type;
