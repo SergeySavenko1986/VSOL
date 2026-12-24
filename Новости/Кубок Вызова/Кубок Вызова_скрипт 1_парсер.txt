@@ -1,0 +1,325 @@
+(() => {
+  'use strict';
+
+  // Настройки: меняются только ID турнира и номер стадии.
+  const CONFIG = {
+    tournamentId: 128351,
+    tour: 6
+  };
+
+  const BASE_URL = 'https://www.virtualsoccer.ru/';
+  const STAGE_NAMES = {
+    5: '1/4 финала',
+    6: 'Финальные стадии'
+  };
+
+  const normalize = value => (value || '').replace(/\s+/g, ' ').trim();
+  const absoluteUrl = value => new URL(value, BASE_URL).href;
+
+  function parseScore(value) {
+    const text = normalize(value);
+    const match = text.match(/^(\d+)\s*(?:\((\d+)\))?$/);
+    if (!match) return { raw: text, score: null, penalties: null };
+
+    return {
+      raw: text,
+      score: Number(match[1]),
+      penalties: match[2] === undefined ? null : Number(match[2])
+    };
+  }
+
+  function parseMatch(element) {
+    const rows = [...element.querySelectorAll('table.cup-match tr')]
+      .filter(row => row.querySelector('a[href*="roster.php?num="]'));
+
+    if (rows.length !== 2) {
+      return { error: 'Не удалось однозначно определить две команды', html: element.outerHTML };
+    }
+
+    const teams = rows.map(row => {
+      const nameLink = row.querySelector('a[href*="roster.php?num="]');
+      const scoreLink = row.querySelector('a[href*="viewmatch.php"]');
+      const teamIdMatch = nameLink.href.match(/[?&]num=(\d+)/);
+      const matchUrl = scoreLink ? new URL(scoreLink.href) : null;
+      const score = parseScore(scoreLink ? scoreLink.textContent : '');
+
+      return {
+        id: teamIdMatch ? Number(teamIdMatch[1]) : null,
+        name: normalize(nameLink.textContent),
+        score: score.score,
+        penalties: score.penalties,
+        rawScore: score.raw,
+        isWinner: !!nameLink.querySelector('b'),
+        matchId: matchUrl ? Number(matchUrl.searchParams.get('match_id')) : null,
+        day: matchUrl ? Number(matchUrl.searchParams.get('day')) : null
+      };
+    });
+
+    const matchIds = [...new Set(teams.map(team => team.matchId).filter(Boolean))];
+    if (matchIds.length !== 1) {
+      return { error: 'В строках матча не совпадают ID матча', teams };
+    }
+
+    return {
+      matchId: matchIds[0],
+      day: teams[0].day,
+      home: teams[0],
+      away: teams[1],
+      winnerId: (teams.find(team => team.isWinner) || {}).id || null,
+      penalties: teams.some(team => team.penalties !== null),
+      status: {
+        home: { super: null, rest: null, autoLineup: null },
+        away: { super: null, rest: null, autoLineup: null },
+        source: 'Пока не извлечено: требует отдельного анализа страницы матча'
+      }
+    };
+  }
+
+
+  function findReportHeader(doc, teamA, teamB) {
+    const candidates = [...doc.querySelectorAll('h1,h2,h3,td,div,p,span,strong,b')]
+      .concat(doc.body ? [doc.body] : [])
+      .map(element => normalize(element.textContent))
+      .filter(text => text.includes(teamA) && text.includes(teamB))
+      .sort((a, b) => a.length - b.length);
+
+    return candidates[0] || '';
+  }
+
+  function parseReportOrder(header, teamA, teamB) {
+    const indexA = header.indexOf(teamA);
+    const indexB = header.indexOf(teamB);
+
+    if (indexA < 0 || indexB < 0 || indexA === indexB) return null;
+
+    const firstIsA = indexA < indexB;
+    const firstName = firstIsA ? teamA : teamB;
+    const secondName = firstIsA ? teamB : teamA;
+    const firstIndex = firstIsA ? indexA : indexB;
+    const secondIndex = firstIsA ? indexB : indexA;
+
+    const afterFirst = header.slice(firstIndex + firstName.length, secondIndex);
+    const afterSecond = header.slice(secondIndex + secondName.length);
+
+    return {
+      firstName,
+      secondName,
+      firstAuto: /\*/.test(afterFirst),
+      secondAuto: /^\s*(?:\([^)]*\))?\s*\*/.test(afterSecond)
+    };
+  }
+
+  function parseSetting(value) {
+    const setting = normalize(value).toLowerCase();
+    return {
+      value: setting,
+      super: setting === 'супер',
+      rest: setting === 'отдых'
+    };
+  }
+
+  async function enrichMatch(match) {
+    const url = `${BASE_URL}viewmatch.php?day=${match.day}&match_id=${match.matchId}`;
+    const response = await fetch(url, { credentials: 'same-origin' });
+    if (!response.ok) throw new Error(`Матч ${match.matchId}: HTTP ${response.status}`);
+
+    const html = await response.text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+
+    const settingsLabel = [...doc.querySelectorAll('td')].find(cell =>
+      normalize(cell.textContent) === 'Настрой на игру'
+    );
+    const settingsRow = settingsLabel?.closest('tr');
+    const cells = settingsRow ? [...settingsRow.querySelectorAll('td')] : [];
+
+    if (cells.length < 3) {
+      throw new Error(`Матч ${match.matchId}: не найдена строка с двумя настройками`);
+    }
+
+    const header = findReportHeader(doc, match.home.name, match.away.name);
+    const order = parseReportOrder(header, match.home.name, match.away.name);
+
+    if (!order) {
+      throw new Error(`Матч ${match.matchId}: не удалось определить порядок команд в заголовке. Заголовок: ${header || 'не найден'}`);
+    }
+
+    const firstSetting = parseSetting(cells[0].textContent);
+    const secondSetting = parseSetting(cells[2].textContent);
+    const byName = {
+      [order.firstName]: firstSetting,
+      [order.secondName]: secondSetting
+    };
+    const autoByName = {
+      [order.firstName]: order.firstAuto,
+      [order.secondName]: order.secondAuto
+    };
+
+    for (const team of [match.home, match.away]) {
+      team.status = {
+        ...byName[team.name],
+        autoLineup: !!autoByName[team.name]
+      };
+    }
+
+    match.report = {
+      url,
+      header,
+      reportOrder: [order.firstName, order.secondName],
+      settings: [firstSetting.value, secondSetting.value]
+    };
+
+    return match;
+  }
+
+  function formatTeam(team) {
+    const status = team.status || {};
+    let result = status.autoLineup
+      ? `${team.name} [color=#FF0000][b]*[/b][/color]`
+      : team.name;
+
+    if (status.super) result += ' [color=#00BF00][b]C[/b][/color]';
+    if (status.rest) result += ' [color=#0000bF][b]О[/b][/color]';
+
+    if (team.isWinner) result = result.replace(team.name, `[b]${team.name}[/b]`);
+    return `[color=000000]${result}`;
+  }
+
+  function generateBBCode(data) {
+    const stageTitle = data.tour === 5 ? '1/4' : 'Финальные стадии';
+
+    const rows = data.matches.map(match => {
+      const home = formatTeam(match.home);
+      const away = formatTeam(match.away);
+      let score = `${match.home.score}-${match.away.score}`;
+
+      if (match.home.penalties !== null || match.away.penalties !== null) {
+        score += `(${match.home.penalties ?? 0}-${match.away.penalties ?? 0})`;
+      }
+
+      return `[tr][td]${home}[/td][td]${away}[/td][td][color=000000]${score}[/td][/tr]`;
+    });
+
+    return [
+      `[color=#0000bF][b]КУБОК ВЫЗОВА. ${stageTitle}[/b][/color]`,
+      '',
+      '[table width=50% valign=top align=center border=0]',
+      ...rows,
+      '[/table]',
+      '[color=000000]',
+      '[color=#00BF00][b]C[/b][/color] - супер',
+      '[color=#0000bF][b]О[/b][/color] - отдых',
+      '[color=#FF0000][b]*[/b][/color] - автосостав'
+    ].join('\n');
+  }
+
+  async function main() {
+    if (!Number.isInteger(CONFIG.tournamentId) || !Number.isInteger(CONFIG.tour)) {
+      throw new Error('Проверьте CONFIG: tournamentId и tour должны быть числами.');
+    }
+
+    const url = `${BASE_URL}challenge_cup.php?num=${CONFIG.tournamentId}&tour=${CONFIG.tour}`;
+    console.log('[Кубок Вызова] Загружаю:', url);
+
+    const response = await fetch(url, { credentials: 'same-origin' });
+    if (!response.ok) throw new Error(`Ошибка загрузки страницы: HTTP ${response.status}`);
+
+    const html = await response.text();
+    const page = new DOMParser().parseFromString(html, 'text/html');
+    const canonical = page.querySelector('link[rel="canonical"]')?.href || url;
+    const canonicalUrl = new URL(canonical);
+    const actualTournamentId = Number(canonicalUrl.searchParams.get('num'));
+
+    if (actualTournamentId !== CONFIG.tournamentId) {
+      throw new Error(`ID турнира не совпадает: ожидался ${CONFIG.tournamentId}, получен ${actualTournamentId}`);
+    }
+
+    const stageTitle = STAGE_NAMES[CONFIG.tour];
+    if (!stageTitle) {
+      throw new Error(`Неизвестная стадия: tour=${CONFIG.tour}. Допустимые значения: 5 и 6.`);
+    }
+
+    const bracket = page.querySelector('.cup-bracket');
+    if (!bracket) throw new Error('На странице не найдена сетка .cup-bracket');
+
+    const bracketColumns = [...bracket.querySelectorAll('.cup-bracket-column')];
+    if (!bracketColumns.length) throw new Error('В сетке не найдены колонки стадий');
+
+    // tour=5: только четвертьфинальная колонка (4 матча).
+    // tour=6: вся финальная сетка — четвертьфиналы, полуфиналы и финал.
+    const selectedColumns = CONFIG.tour === 5
+      ? bracketColumns.filter(column => column.querySelectorAll('.cup-bracket-match').length === 4).slice(-1)
+      : bracketColumns;
+
+    if (!selectedColumns.length) {
+      throw new Error(`Не найдена колонка четвертьфинала. Колонок на странице: ${bracketColumns.length}`);
+    }
+
+    if (CONFIG.tour === 6 && selectedColumns.length !== 3) {
+      throw new Error(`Ожидались три колонки финальных стадий (4+2+1 матча), найдено: ${selectedColumns.length}`);
+    }
+
+    const matches = selectedColumns.flatMap(column =>
+      [...column.querySelectorAll('.cup-bracket-match')].map(parseMatch)
+    );
+    const enrichmentErrors = [];
+
+    for (const match of matches.filter(item => !item.error)) {
+      try {
+        await enrichMatch(match);
+      } catch (error) {
+        enrichmentErrors.push({ matchId: match.matchId, error: error.message });
+      }
+    }
+    const errors = matches.filter(match => match.error);
+    const validMatches = matches.filter(match => !match.error);
+
+    const data = {
+      source: url,
+      tournamentId: CONFIG.tournamentId,
+      tour: CONFIG.tour,
+      stage: stageTitle,
+      parsedAt: new Date().toISOString(),
+      matchCount: validMatches.length,
+      matches: validMatches,
+      enrichmentErrors,
+      errors,
+      diagnostics: {
+        selectedColumnCount: selectedColumns.length,
+        selectedColumnMatchCounts: selectedColumns.map(column => column.querySelectorAll('.cup-bracket-match').length),
+        bracketColumns: bracketColumns.length,
+        statusFlags: 'C / О / * извлекаются из отчётов матчей',
+      }
+    };
+
+    if (enrichmentErrors.length === 0 && validMatches.length > 0) {
+      data.bbcode = generateBBCode(data);
+      window.CHALLENGE_CUP_BBCODE = data.bbcode;
+      console.log('[Кубок Вызова] BBCode сформирован. Скопируйте window.CHALLENGE_CUP_BBCODE');
+      console.log(data.bbcode);
+    } else {
+      console.warn('[Кубок Вызова] BBCode не сформирован: есть ошибки извлечения настроек/автосоставов.', enrichmentErrors);
+    }
+
+    window.CHALLENGE_CUP_DATA = data;
+    console.log('[Кубок Вызова] Данные сохранены в window.CHALLENGE_CUP_DATA');
+    console.table(validMatches.map(match => ({
+      matchId: match.matchId,
+      home: match.home.name,
+      score: match.home.rawScore,
+      away: match.away.name,
+      winner: match.winnerId
+    })));
+    console.log('Полный объект:', data);
+
+    if (errors.length) console.warn('Ошибки разбора:', errors);
+    if (validMatches.length === 0) {
+      throw new Error('В выбранной колонке не найдено матчей. Проверьте соответствие tour и стадии.');
+    }
+
+    return data;
+  }
+
+  main().catch(error => {
+    console.error('[Кубок Вызова] Ошибка парсера:', error);
+  });
+})();
