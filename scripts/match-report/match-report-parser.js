@@ -453,6 +453,8 @@
         Object.assign(match.details, Object.fromEntries(Object.entries(candidate.details).filter(([k, v]) =>
           match.details[k] == null && v != null
         )));
+        // A positive signal from any source must not be erased by another source's default false.
+        if (candidate.details.left_team_short === true) match.details.left_team_short = true;
         if (match.team_id == null && candidate.team_id != null) match.team_id = candidate.team_id;
         if (match.player_id == null && candidate.player_id != null) match.player_id = candidate.player_id;
         if (match.related_player_id == null && candidate.related_player_id != null) match.related_player_id = candidate.related_player_id;
@@ -480,6 +482,7 @@
         Object.assign(match.details, Object.fromEntries(Object.entries(annotation.details).filter(([k, v]) =>
           match.details[k] == null && v != null
         )));
+        if (annotation.details.left_team_short === true) match.details.left_team_short = true;
       } else {
         events.push(JSON.parse(JSON.stringify(annotation)));
       }
