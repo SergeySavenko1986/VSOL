@@ -45,3 +45,17 @@ For another match, change `matchId`, `homeTeamId`, and `awayTeamId`. If team IDs
 ## Next validation step
 
 Run the parser against the six HTML files in the repository, compare the extracted source records with the known event logs, fix mismatches, and only then promote the output into reference match JSON files.
+
+## Browser fixture regression runner
+
+A browser-only regression runner is available at `test-fixtures.browser.js`.
+
+1. Open any VirtualSoccer page where DevTools is available.
+2. Load/paste `match-report-parser.js` into the page context.
+3. Load/paste `test-fixtures.browser.js`.
+4. The runner fetches the five repository fixtures as text, parses them with the prototype, and prints a `console.table` summary.
+5. It throws on failed schema, injury, second-yellow-dismissal, or shootout assertions.
+
+The runner is intended for a browser because the parser uses the native `DOMParser`. A Node.js runtime without a DOM implementation cannot execute this parser as-is.
+
+The regression runner has been committed but has not yet been executed in a real browser. Do not interpret its existence as a passing test run.
