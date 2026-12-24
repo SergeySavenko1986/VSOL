@@ -4,7 +4,7 @@
   // Настройки: меняются только ID турнира и номер стадии.
   const CONFIG = {
     tournamentId: 128350,
-    tour: 5
+    tour: 6
   };
 
   const BASE_URL = 'https://www.virtualsoccer.ru/';
