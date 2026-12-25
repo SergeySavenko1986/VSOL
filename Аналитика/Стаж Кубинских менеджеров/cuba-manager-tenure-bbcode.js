@@ -65,7 +65,7 @@
     .sort((a, b) => b.totalDays - a.totalDays || String(a.managerName).localeCompare(String(b.managerName), "ru"));
 
   const lines = ["[table width = 100% border=0]"];
-  const headerCell = label => `[td bgcolor=#0080BF][color=#FFFFFF]${label}[/color][/td]`;
+  const headerCell = label => `[td bgcolor=#0080BF][color=#FFFFFF][b]${label}[/b][/color][/td]`;
   lines.push("[tr]" + ["№", "менеджер", "клуб", "стаж в текущем клубе", "общий стаж на Кубе"].map(headerCell).join("") + "[/tr]");
 
   rows.forEach((item, index) => {
