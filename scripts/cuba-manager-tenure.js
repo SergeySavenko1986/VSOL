@@ -57,7 +57,8 @@
       if (!clubLink) continue;
       const clubId = getId(clubLink.getAttribute("href"), "roster\\.php");
       if (!clubId) continue;
-      const managerLinks = [...row.querySelectorAll('a[href^="v3_profile.php?num="]')];
+      // Ссылки могут быть относительными или абсолютными; ищем по имени страницы, а ID проверяем отдельно.
+      const managerLinks = [...row.querySelectorAll('a[href*="v3_profile.php"]')];
       const managerIds = [...new Set(managerLinks.map(a => getId(a.getAttribute("href"), "v3_profile\\.php")).filter(Boolean))];
       const clubName = clean(clubLink.textContent);
       clubs.push({ clubId, clubName, managerIds });
