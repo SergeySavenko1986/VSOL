@@ -62,9 +62,17 @@
       const clubName = clean(clubLink.textContent);
       clubs.push({ clubId, clubName, managerIds });
       for (const managerId of managerIds) {
-        const nameLink = managerLinks.find(a => getId(a.getAttribute("href"), "v3_profile\\.php") === managerId && clean(a.textContent));
-        if (!map.has(managerId)) map.set(managerId, { managerId, managerName: clean(nameLink?.textContent) || ("Менеджер #" + managerId), federationClubs: [] });
+        const linksForManager = managerLinks.filter(a => getId(a.getAttribute("href"), "v3_profile\\.php") === managerId && clean(a.textContent));
+        const nameLink = linksForManager[0];
+        const nicknameLink = linksForManager[1];
+        if (!map.has(managerId)) map.set(managerId, {
+          managerId,
+          managerName: clean(nameLink?.textContent) || ("Менеджер #" + managerId),
+          managerNickname: clean(nicknameLink?.textContent),
+          federationClubs: []
+        });
         const item = map.get(managerId);
+        if (!item.managerNickname && nicknameLink) item.managerNickname = clean(nicknameLink.textContent);
         if (!item.federationClubs.some(c => c.clubId === clubId)) item.federationClubs.push({ clubId, clubName });
       }
     }
@@ -175,7 +183,7 @@
              !manager.federationClubs.some(c => normalizeClub(c.clubName) === normalizeClub(activeClub))
              ? "Клуб федерации не совпадает с действующей записью истории" : "");
         results.push({
-          managerId:manager.managerId, managerName:manager.managerName, federationClub,
+          managerId:manager.managerId, managerName:manager.managerName, managerNickname:manager.managerNickname, federationClub,
           currentCubaClub:activeClub, currentDays, currentDuration:currentParts.text,
           totalDays, totalDuration:totalParts.text, stintsCount:details.length,
           stints:details, warning, status:"ok"
@@ -193,15 +201,15 @@
     const totalDaysAll = results.reduce((sum,r) => sum + r.totalDays, 0);
     const totalPartsAll = splitDays(totalDaysAll);
     const view = results.map(r => ({
-      Менеджер:r.managerName, ID:r.managerId, "Клуб федерации":r.federationClub,
+      Менеджер:r.managerName, Никнейм:r.managerNickname || "—", ID:r.managerId, "Клуб федерации":r.federationClub,
       "Текущий клуб Кубы":r.currentCubaClub || "—",
       "Текущий стаж, дни":r.currentDays, "Текущий стаж":r.currentDuration,
       "Общий стаж, дни":r.totalDays, "Общий стаж":r.totalDuration,
       Назначений:r.stintsCount, Предупреждение:r.warning
     }));
-    const headers = ["managerId","managerName","federationClub","currentCubaClub","currentDays","currentDuration","totalDays","totalDuration","stintsCount","warning"];
+    const headers = ["managerId","managerName","managerNickname","federationClub","currentCubaClub","currentDays","currentDuration","totalDays","totalDuration","stintsCount","warning"];
     const csv = [headers.join(";"), ...results.map(r => [
-      r.managerId,r.managerName,r.federationClub,r.currentCubaClub,r.currentDays,r.currentDuration,
+      r.managerId,r.managerName,r.managerNickname,r.federationClub,r.currentCubaClub,r.currentDays,r.currentDuration,
       r.totalDays,r.totalDuration,r.stintsCount,r.warning
     ].map(csvCell).join(";"))].join("\n");
     window.VSOL_CUBA_MANAGER_TENURE = {
