@@ -71,33 +71,55 @@
     return { clubs, managers: [...map.values()] };
   }
   function extractStints(doc) {
-    const table = [...doc.querySelectorAll("table.tbl")].find(t => clean(t.innerText).includes("История управления командами"));
+    const tables = [...doc.querySelectorAll("table.tbl")];
+    const table = tables.find(t => {
+      const ownRows = [...t.querySelectorAll("tr")].filter(r => r.closest("table") === t);
+      return ownRows.some(row =>
+        [...row.cells].some(cell => clean(cell.textContent) === "История управления командами")
+      );
+    });
     if (!table) throw new Error("Не найдена таблица истории управления командами.");
-    // Вложенные строки table.nil исключаем: остаются только строки основной таблицы.
+
+    // Заголовок и записи проверяются только среди собственных строк найденной таблицы.
     const rows = [...table.querySelectorAll("tr")].filter(r => r.closest("table") === table);
+    const header = rows.find(row =>
+      [...row.cells].some(cell => clean(cell.textContent) === "История управления командами")
+    );
+    if (!header || header.cells.length !== CFG.historyColumns)
+      throw new Error("Неожиданная структура заголовка истории управления командами.");
+
     const stints = [];
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i];
+    for (const row of rows) {
       const link = row.querySelector('a[href^="roster.php?num="]');
       if (!link) continue;
       const clubName = clean(link.textContent);
+
+      // Сначала отбираем только клубы Кубы: открытые назначения в других федерациях не учитываются.
       if (!clubName.includes("(Куба)")) continue;
-      const dateRow = rows[i + 1];
-      if (!dateRow || dateRow.cells.length !== CFG.historyColumns || row.cells.length !== CFG.historyColumns)
-        throw new Error("Нарушена парная структура/число ячеек у записи " + clubName);
-      const appointmentText = clean(dateRow.cells[9]?.textContent);
-      const dismissalText = clean(dateRow.cells[12]?.textContent);
+
+      if (row.cells.length !== CFG.historyColumns)
+        throw new Error("Неверное число ячеек у записи " + clubName + ": " + row.cells.length);
+
+      // Даты назначения и увольнения находятся в той же строке, что и ссылка на клуб.
+      const appointmentText = clean(row.cells[9]?.textContent);
+      const dismissalText = clean(row.cells[12]?.textContent);
       if (!appointmentText) throw new Error("Пустая дата принятия: " + clubName);
+
       const appointmentDate = parseDate(appointmentText);
       const current = !dismissalText || dismissalText === "—" || dismissalText === "-";
       const dismissalDate = current ? null : parseDate(dismissalText);
-      if (dismissalDate && dismissalDate < appointmentDate) throw new Error("Увольнение раньше принятия: " + clubName);
+      if (dismissalDate && dismissalDate < appointmentDate)
+        throw new Error("Увольнение раньше принятия: " + clubName);
+
       stints.push({
         clubName, clubId: getId(link.getAttribute("href"), "roster\\.php"),
         appointmentText, dismissalText: current ? "" : dismissalText,
         appointmentDate, dismissalDate, current
       });
     }
+
+    if (!stints.length)
+      throw new Error("В истории не найдено ни одного назначения в клубе Кубы.");
     return stints;
   }
   async function fetchDoc(url) {
