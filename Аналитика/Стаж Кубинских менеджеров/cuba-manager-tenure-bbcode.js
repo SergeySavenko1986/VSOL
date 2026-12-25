@@ -65,14 +65,14 @@
     .sort((a, b) => b.totalDays - a.totalDays || String(a.managerName).localeCompare(String(b.managerName), "ru"));
 
   const lines = ["[table width = 100% border=0]"];
-  const headerCell = label => `[td bgcolor=#0080BF][center][color=#FFFFFF]${label}[/color][/center][/td]`;
+  const headerCell = label => `[td bgcolor=#0080BF][color=#FFFFFF]${label}[/color][/td]`;
   lines.push("[tr]" + ["№", "менеджер", "клуб", "стаж в текущем клубе", "общий стаж на Кубе"].map(headerCell).join("") + "[/tr]");
 
   rows.forEach((item, index) => {
     lines.push(
       "[tr]" +
       `[td]${index + 1}[/td]` +
-      `[td][url=${item.managerUrl}]${escapeCell(item.managerName)}${item.managerNickname ? " (" + escapeCell(item.managerNickname) + ")" : ""}[/url][/td]` +
+      `[td][url=${item.managerUrl}]${escapeCell(item.managerName)}${item.managerNickname ? " [b]" + escapeCell(item.managerNickname) + "[/b]" : ""}[/url][/td]` +
       `[td][url=${item.clubUrl}]${escapeCell(item.clubName)}[/url][/td]` +
       `[td]${duration(item.currentDays)}[/td]` +
       `[td]${duration(item.totalDays)}[/td]` +
