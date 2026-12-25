@@ -71,11 +71,11 @@
   rows.forEach((item, index) => {
     lines.push(
       "[tr]" +
-      `[td]${index + 1}[/td]` +
-      `[td][url=${item.managerUrl}]${escapeCell(item.managerName)}${item.managerNickname ? " [b]" + escapeCell(item.managerNickname) + "[/b]" : ""}[/url][/td]` +
-      `[td][url=${item.clubUrl}]${escapeCell(item.clubName)}[/url][/td]` +
-      `[td]${duration(item.currentDays)}[/td]` +
-      `[td]${duration(item.totalDays)}[/td]` +
+      `[td][color=#000000]${index + 1}[/color][/td]` +
+      `[td][color=#000000][url=${item.managerUrl}]${escapeCell(item.managerName)}${item.managerNickname ? " [b]" + escapeCell(item.managerNickname) + "[/b]" : ""}[/url][/color][/td]` +
+      `[td][color=#000000][url=${item.clubUrl}]${escapeCell(item.clubName)}[/url][/color][/td]` +
+      `[td][color=#000000]${duration(item.currentDays)}[/color][/td]` +
+      `[td][color=#000000]${duration(item.totalDays)}[/color][/td]` +
       "[/tr]"
     );
   });
