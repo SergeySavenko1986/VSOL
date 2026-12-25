@@ -282,12 +282,12 @@
     // =========================================================
 
     const parseHandler = (html, side) => {
-        const token = \`$("#pnts_\${side}").click(function()\`;
+        const token = `$("#pnts_${side}").click(function()`;
 
         const start = html.indexOf(token);
 
         const end = start >= 0
-            ? html.indexOf("\\n})", start)
+            ? html.indexOf("\n})", start)
             : -1;
 
         const handler = start >= 0 && end >= 0
@@ -298,21 +298,21 @@
 
         for (let i = 1; i <= 8; i++) {
             const regex = new RegExp(
-                '\\\\$\\\\("#ps' + i + '"\\\\)\\\\.html\\\\("<b>(.*?)</b>"\\\\)'
+                '\\$\\("#ps' + i + '"\\)\\.html\\("<b>(.*?)</b>"\\)'
             );
 
-            values[\`ps\${i}\`] =
+            values[`ps${i}`] =
                 toNumber(handler.match(regex)?.[1] ?? null);
         }
 
         const extraLabel =
             handler.match(
-                /\\$\\("#psC1"\\)\\.show\\(\\)\\.html\\("([^"]*)"\\)/
+                /\$\("#psC1"\)\.show\(\)\.html\("([^"]*)"\)/
             )?.[1] ?? null;
 
         const extraValue = toNumber(
             handler.match(
-                /\\$\\("#psC2"\\)\\.show\\(\\)\\.html\\("<b>(.*?)<\\/b>"\\)/
+                /\$\("#psC2"\)\.show\(\)\.html\("<b>(.*?)<\/b>"\)/
             )?.[1] ?? null
         );
 
@@ -340,7 +340,7 @@
 
     const readPointValue = (cell, title) => {
         const img = cell.querySelector(
-            \`img[title="\${title}"]\`
+            `img[title="${title}"]`
         );
 
         if (!img) return null;
@@ -417,7 +417,7 @@
             );
         }
 
-        console.log(\`Найдено команд: \${teams.length}\`);
+        console.log(`Найдено команд: ${teams.length}`);
         console.table(teams);
 
         return teams;
@@ -433,7 +433,7 @@
     ) => {
         console.log("");
         console.log(
-            \`СЕЗОН \${season}. ЭТАП 1. Собираем матчи команд...\`
+            `СЕЗОН ${season}. ЭТАП 1. Собираем матчи команд...`
         );
 
         const seasonResult = {
@@ -481,12 +481,12 @@
 
             try {
                 const url =
-                    \`\${BASE_URL}roster_m.php?num=\${team.id}&season=\${season}\`;
+                    `${BASE_URL}roster_m.php?num=${team.id}&season=${season}`;
 
                 const response = await fetch(url);
 
                 if (!response.ok) {
-                    throw new Error(\`HTTP \${response.status}\`);
+                    throw new Error(`HTTP ${response.status}`);
                 }
 
                 const html = await response.text();
@@ -611,9 +611,9 @@
                 teamIndex + 1 === federationTeams.length
             ) {
                 console.log(
-                    \`Сезон \${season}: страницы команд \` +
-                    \`\${teamIndex + 1}/\${federationTeams.length}; \` +
-                    \`уникальных матчей: \${matchMap.size}\`
+                    `Сезон ${season}: страницы команд ` +
+                    `${teamIndex + 1}/${federationTeams.length}; ` +
+                    `уникальных матчей: ${matchMap.size}`
                 );
             }
 
@@ -662,7 +662,7 @@
         }
 
         console.log(
-            \`Сезон \${season}: сбор матчей завершён.\`
+            `Сезон ${season}: сбор матчей завершён.`
         );
 
         console.table({
@@ -683,8 +683,8 @@
         // =====================================================
 
         console.log(
-            \`СЕЗОН \${season}. ЭТАП 2. Разбираем \` +
-            \`\${sourceMatches.length} уникальных матчей...\`
+            `СЕЗОН ${season}. ЭТАП 2. Разбираем ` +
+            `${sourceMatches.length} уникальных матчей...`
         );
 
         const started = Date.now();
@@ -705,7 +705,7 @@
                 const response = await fetch(match.url);
 
                 if (!response.ok) {
-                    throw new Error(\`HTTP \${response.status}\`);
+                    throw new Error(`HTTP ${response.status}`);
                 }
 
                 const html = await response.text();
@@ -730,7 +730,7 @@
 
                 if (cells.length < 3) {
                     throw new Error(
-                        \`Недостаточно ячеек в строке: \${cells.length}\`
+                        `Недостаточно ячеек в строке: ${cells.length}`
                     );
                 }
 
@@ -742,7 +742,7 @@
 
                 if (links.length < 2) {
                     throw new Error(
-                        \`Найдено ссылок на команды: \${links.length}\`
+                        `Найдено ссылок на команды: ${links.length}`
                     );
                 }
 
@@ -762,7 +762,7 @@
 
                     if (!teamId) {
                         throw new Error(
-                            \`Не удалось определить ID команды на стороне \${side}\`
+                            `Не удалось определить ID команды на стороне ${side}`
                         );
                     }
 
@@ -813,7 +813,7 @@
 
                 const score =
                     cells[1].innerText.match(
-                        /\\b(\\d+:\\d+)\\b/
+                        /\b(\d+:\d+)\b/
                     )?.[1] ?? null;
 
                 if (!score) {
@@ -881,11 +881,11 @@
                     );
 
                 console.log(
-                    \`Сезон \${season}: разобрано \` +
-                    \`\${index + 1}/\${sourceMatches.length}; \` +
-                    \`успешно \${seasonResult.matches.length}; \` +
-                    \`ошибок \${parsingErrors.length}; \` +
-                    \`\${elapsed} сек.\`
+                    `Сезон ${season}: разобрано ` +
+                    `${index + 1}/${sourceMatches.length}; ` +
+                    `успешно ${seasonResult.matches.length}; ` +
+                    `ошибок ${parsingErrors.length}; ` +
+                    `${elapsed} сек.`
                 );
             }
 
@@ -902,7 +902,7 @@
         // =====================================================
 
         console.log(
-            \`СЕЗОН \${season}. ЭТАП 3. Формируем профили команд...\`
+            `СЕЗОН ${season}. ЭТАП 3. Формируем профили команд...`
         );
 
         const federationIds = new Set(
@@ -1166,7 +1166,7 @@
 
         console.log("");
         console.log(
-            \`СЕЗОН \${season}. ОБРАБОТКА ЗАВЕРШЕНА\`
+            `СЕЗОН ${season}. ОБРАБОТКА ЗАВЕРШЕНА`
         );
 
         console.table({
@@ -1212,10 +1212,10 @@
             elapsedSeconds: seasonResult.elapsedSeconds
         });
 
-        console.log(\`Сезон \${season}: распределение по турнирам\`);
+        console.log(`Сезон ${season}: распределение по турнирам`);
         console.table(categorySummary);
 
-        console.log(\`Сезон \${season}: суммы факторов\`);
+        console.log(`Сезон ${season}: суммы факторов`);
 
         console.table(
             Object.entries(factorSummary).map(
@@ -1227,7 +1227,7 @@
             )
         );
 
-        console.log(\`Сезон \${season}: профили команд\`);
+        console.log(`Сезон ${season}: профили команд`);
 
         console.table(
             seasonResult.teamProfiles.map(team => ({
@@ -1400,7 +1400,7 @@
 
         // Число матчей по категориям.
         for (const category of CATEGORIES) {
-            headers.push(\`Матчи — \${category}\`);
+            headers.push(`Матчи — ${category}`);
         }
 
         // Фактические результаты.
@@ -1413,9 +1413,9 @@
         // Результаты по турнирам.
         for (const category of CATEGORIES) {
             headers.push(
-                \`Плюсы — \${category}\`,
-                \`Минусы — \${category}\`,
-                \`Баланс — \${category}\`
+                `Плюсы — ${category}`,
+                `Минусы — ${category}`,
+                `Баланс — ${category}`
             );
         }
 
@@ -1557,7 +1557,7 @@
         // Далее — отдельный лист каждого сезона.
         for (const seasonResult of seasonResults) {
             addProfileSheet(
-                \`Сезон \${seasonResult.season}\`,
+                `Сезон ${seasonResult.season}`,
                 seasonResult.teamProfiles
             );
         }
@@ -1567,13 +1567,13 @@
             .slice(0, 10);
 
         const filename =
-            \`ВСОЛ_Аналитика_федерация_\${FEDERATION_ID}_\` +
-            \`\${SEASONS.join("_")}_\${date}.xlsx\`;
+            `ВСОЛ_Аналитика_федерация_${FEDERATION_ID}_` +
+            `${SEASONS.join("_")}_${date}.xlsx`;
 
         XLSX.writeFile(workbook, filename);
 
         console.log(
-            \`Excel сформирован: \${filename}\`
+            `Excel сформирован: ${filename}`
         );
 
         return filename;
@@ -1603,7 +1603,7 @@
 
             console.log("");
             console.log("##################################################");
-            console.log(\`НАЧИНАЕМ СЕЗОН \${season}\`);
+            console.log(`НАЧИНАЕМ СЕЗОН ${season}`);
             console.log("##################################################");
 
             const seasonResult = await collectSeasonMatches(
@@ -1615,7 +1615,7 @@
 
             if (!seasonResult.completed) {
                 throw new Error(
-                    \`Сезон \${season} не завершил обработку.\`
+                    `Сезон ${season} не завершил обработку.`
                 );
             }
         }
