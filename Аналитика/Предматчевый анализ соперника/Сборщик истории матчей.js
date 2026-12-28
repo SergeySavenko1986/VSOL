@@ -320,12 +320,7 @@
         // Расчёт стилевых прибавок
         const teamResults = teams.map((team, index) => {
             const players = rosters[index];
-
-            const fieldPlayers = players.filter(
-                p => p.position !== "GK"
-            );
-
-            const totalStrength = fieldPlayers.reduce(
+            const totalStrength = players.reduce(
                 (sum, p) => sum + p.strength,
                 0
             );
@@ -335,7 +330,8 @@
             for (const [style, skillMap] of Object.entries(STYLE_MAP)) {
                 let weightedBonus = 0;
 
-                for (const player of fieldPlayers) {
+                // В расчёте участвуют все заявленные игроки, включая вратарей.
+                for (const player of players) {
                     for (const m of (player.skills || "").matchAll(
                         /([А-ЯЁ]+)(\d*)/g
                     )) {
@@ -358,7 +354,7 @@
                 actualStyle: actualStyles[index],
                 totalPlayers: players.length,
                 goalkeepers: players.filter(p => p.position === "GK").length,
-                fieldPlayers: fieldPlayers.length,
+                playersIncludedInBonus: players.length,
                 totalStrength,
                 bonuses,
                 players
@@ -436,7 +432,68 @@
     }
 
     // ==================================================
-    // 5. ИТОГОВАЯ СТАТИСТИКА
+    // 5. ПЕРЕСЧЁТ СОХРАНЁННЫХ ОТЧЁТОВ ПО ТЕКУЩЕЙ ФОРМУЛЕ
+    // ==================================================
+
+    // При повторном запуске ранее собранные отчёты не загружаются заново.
+    // Поэтому обновляем их стилевые прибавки непосредственно из сохранённых
+    // исторических игроков, включая вратарей.
+    function recalculateTeamBonuses(team) {
+        const players = team.players || [];
+        const totalStrength = players.reduce(
+            (sum, player) => sum + (Number(player.strength) || 0),
+            0
+        );
+
+        const bonuses = {};
+
+        for (const [style, skillMap] of Object.entries(STYLE_MAP)) {
+            let weightedBonus = 0;
+
+            for (const player of players) {
+                for (const m of (player.skills || "").matchAll(
+                    /([А-ЯЁ]+)(\d*)/g
+                )) {
+                    const skill = m[1];
+                    const level = Number(m[2] || 1);
+                    const percent = skillMap[skill] || 0;
+
+                    weightedBonus +=
+                        (Number(player.strength) || 0) * level * percent;
+                }
+            }
+
+            bonuses[style] = totalStrength
+                ? weightedBonus / totalStrength
+                : 0;
+        }
+
+        team.totalPlayers = players.length;
+        team.goalkeepers = players.filter(
+            player => player.position === "GK"
+        ).length;
+        team.playersIncludedInBonus = players.length;
+        team.totalStrength = totalStrength;
+        team.bonuses = bonuses;
+
+        // Удаляем устаревшее поле, которое отражало число игроков
+        // после исключения GK из расчёта.
+        delete team.fieldPlayers;
+    }
+
+    for (const report of Object.values(DATA.reports)) {
+        for (const team of (report.teams || [])) {
+            recalculateTeamBonuses(team);
+        }
+    }
+
+    console.log(
+        "Пересчитаны стилевые прибавки во всех сохранённых отчётах:",
+        Object.keys(DATA.reports).length
+    );
+
+    // ==================================================
+    // 6. ИТОГОВАЯ СТАТИСТИКА
     // ==================================================
 
     const reports = Object.values(DATA.reports);
