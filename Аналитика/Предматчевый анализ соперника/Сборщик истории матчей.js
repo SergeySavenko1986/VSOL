@@ -28,7 +28,7 @@
     const fetchDoc = async url => {
         const response = await fetch(url);
         if (!response.ok) {
-            throw new Error(\`HTTP \${response.status}: \${url}\`);
+            throw new Error(`HTTP ${response.status}: ${url}`);
         }
         const html = await response.text();
         return new DOMParser().parseFromString(html, "text/html");
@@ -40,7 +40,7 @@
 
     console.log("=== 1. ПОЛУЧЕНИЕ СПИСКА СЕЗОНОВ ===");
 
-    const baseDoc = await fetchDoc(\`/roster_m.php?num=\${TEAM_ID}\`);
+    const baseDoc = await fetchDoc(`/roster_m.php?num=${TEAM_ID}`);
 
     const seasonValues = [
         ...baseDoc.querySelectorAll('select[name="season"] option')
@@ -76,10 +76,10 @@
     const matchMap = new Map();
 
     for (const season of seasons) {
-        console.log(\`Загружаем сезон \${season}...\`);
+        console.log(`Загружаем сезон ${season}...`);
 
         const doc = await fetchDoc(
-            \`/roster_m.php?num=\${TEAM_ID}&season=\${season}\`
+            `/roster_m.php?num=${TEAM_ID}&season=${season}`
         );
 
         const table = [...doc.querySelectorAll("table.tbl")]
@@ -155,7 +155,7 @@
                 score,
                 plus: clean(cells[11]),
                 minus: clean(cells[12]),
-                url: \`/viewmatch.php?day=\${day}&match_id=\${matchId}\`
+                url: `/viewmatch.php?day=${day}&match_id=${matchId}`
             };
 
             if (!matchMap.has(matchId)) {
@@ -164,7 +164,7 @@
             }
         }
 
-        console.log(\`Сезон \${season}: новых завершённых матчей \${completed}\`);
+        console.log(`Сезон ${season}: новых завершённых матчей ${completed}`);
         await sleep(200);
     }
 
@@ -221,7 +221,7 @@
         const teams = [...teamMap.values()];
 
         if (teams.length !== 2) {
-            throw new Error(\`Определено команд: \${teams.length}\`);
+            throw new Error(`Определено команд: ${teams.length}`);
         }
 
         // Фактические стили
@@ -268,7 +268,7 @@
 
         if (rosterTables.length !== 2) {
             throw new Error(
-                \`Ожидалось 2 таблицы составов, найдено \${rosterTables.length}\`
+                `Ожидалось 2 таблицы составов, найдено ${rosterTables.length}`
             );
         }
 
@@ -423,8 +423,8 @@
             i === DATA.matches.length - 1
         ) {
             console.log(
-                \`Обработано \${completed}/\${DATA.matches.length}; \` +
-                \`новых за запуск: \${processedNow}; ошибок: \${failedNow}\`
+                `Обработано ${completed}/${DATA.matches.length}; ` +
+                `новых за запуск: ${processedNow}; ошибок: ${failedNow}`
             );
         }
 
