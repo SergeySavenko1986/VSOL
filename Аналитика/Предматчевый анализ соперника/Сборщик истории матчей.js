@@ -1,0 +1,494 @@
+(async () => {
+    const TEAM_ID = "3258";
+    const DELAY = 350;
+
+    const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+    const clean = el => (el?.innerText || "").replace(/\s+/g, " ").trim();
+
+    const STYLE_MAP = {
+        "Бей-беги": { Ск: 10, Г: 4, Пд: 6 },
+        "Британский": { Ск: 6, Г: 10, Пд: 4 },
+        "Катеначчо": { Ск: 4, Г: 6, Пд: 10 },
+        "Спартаковский": { Пк: 10, Д: 6, Км: 4 },
+        "Тики-така": { Пк: 6, Д: 4, Км: 10 },
+        "Бразильский": { Пк: 4, Д: 10, Км: 6 }
+    };
+
+    // Сохраняем прогресс между запусками
+    const DATA = window.VSOL_BLACK_LEOPARDS_HISTORY ||= {
+        teamId: TEAM_ID,
+        seasons: [],
+        matches: [],
+        reports: {},
+        errors: [],
+        startedAt: new Date().toISOString(),
+        completed: false
+    };
+
+    const fetchDoc = async url => {
+        const response = await fetch(url);
+        if (!response.ok) {
+            throw new Error(\`HTTP \${response.status}: \${url}\`);
+        }
+        const html = await response.text();
+        return new DOMParser().parseFromString(html, "text/html");
+    };
+
+    // ==================================================
+    // 1. ОПРЕДЕЛЕНИЕ ДОСТУПНЫХ СЕЗОНОВ
+    // ==================================================
+
+    console.log("=== 1. ПОЛУЧЕНИЕ СПИСКА СЕЗОНОВ ===");
+
+    const baseDoc = await fetchDoc(\`/roster_m.php?num=\${TEAM_ID}\`);
+
+    const seasonValues = [
+        ...baseDoc.querySelectorAll('select[name="season"] option')
+    ]
+        .map(o => Number(o.value))
+        .filter(Number.isFinite);
+
+    const currentSeason = seasonValues.length
+        ? Math.max(...seasonValues)
+        : 80;
+
+    const firstSeason = currentSeason - 9;
+
+    const seasons = Array.from(
+        { length: 10 },
+        (_, i) => currentSeason - i
+    );
+
+    DATA.seasons = seasons;
+
+    console.log({
+        currentSeason,
+        firstSeason,
+        seasons
+    });
+
+    // ==================================================
+    // 2. СБОР ИСТОРИИ МАТЧЕЙ
+    // ==================================================
+
+    console.log("=== 2. СБОР ИСТОРИИ МАТЧЕЙ ===");
+
+    const matchMap = new Map();
+
+    for (const season of seasons) {
+        console.log(\`Загружаем сезон \${season}...\`);
+
+        const doc = await fetchDoc(
+            \`/roster_m.php?num=\${TEAM_ID}&season=\${season}\`
+        );
+
+        const table = [...doc.querySelectorAll("table.tbl")]
+            .find(t =>
+                t.querySelectorAll('a[href*="viewmatch.php"]').length > 5
+            );
+
+        if (!table) {
+            DATA.errors.push({
+                stage: "history",
+                season,
+                error: "Не найдена таблица истории матчей"
+            });
+            continue;
+        }
+
+        let completed = 0;
+
+        for (const row of [...table.rows].slice(1)) {
+            const cells = row.cells;
+            if (!cells || cells.length < 11) continue;
+
+            const matchLink = cells[10]?.querySelector(
+                'a[href*="viewmatch.php"]'
+            );
+
+            if (!matchLink) continue;
+
+            const score = clean(cells[10]);
+
+            // Исключаем будущие матчи
+            if (score === "?:?") continue;
+
+            const url = new URL(
+                matchLink.getAttribute("href"),
+                location.origin
+            );
+
+            const matchId = url.searchParams.get("match_id");
+            const day = url.searchParams.get("day");
+
+            if (!matchId || !day) continue;
+
+            // Ограничение по дате назначения менеджера
+            const matchSeason = season;
+            const matchDay = Number(day);
+
+            if (
+                matchSeason < 11 ||
+                (matchSeason === 11 && matchDay <= 218)
+            ) continue;
+
+            const opponentLink = cells[7]?.querySelector(
+                'a[href*="roster.php?num="]'
+            );
+
+            const opponentUrl = opponentLink
+                ? new URL(opponentLink.getAttribute("href"), location.origin)
+                : null;
+
+            const match = {
+                matchId,
+                day,
+                season,
+                date: clean(cells[0]),
+                tournament: clean(cells[2]),
+                tour: clean(cells[3]),
+                result: clean(cells[4]),
+                homeAway: clean(cells[5]),
+                opponentName: clean(opponentLink),
+                opponentId: opponentUrl?.searchParams.get("num") || null,
+                historicalStyle: cells[9]?.querySelector("img")?.title || null,
+                score,
+                plus: clean(cells[11]),
+                minus: clean(cells[12]),
+                url: \`/viewmatch.php?day=\${day}&match_id=\${matchId}\`
+            };
+
+            if (!matchMap.has(matchId)) {
+                matchMap.set(matchId, match);
+                completed++;
+            }
+        }
+
+        console.log(\`Сезон \${season}: новых завершённых матчей \${completed}\`);
+        await sleep(200);
+    }
+
+    DATA.matches = [...matchMap.values()].sort((a, b) =>
+        a.season - b.season || Number(a.day) - Number(b.day)
+    );
+
+    console.log("История собрана:", {
+        seasons: seasons.length,
+        matches: DATA.matches.length,
+        uniqueMatches: matchMap.size
+    });
+
+    // ==================================================
+    // 3. ПАРСИНГ ОТЧЁТА МАТЧА
+    // ==================================================
+
+    function parseMatch(doc, match) {
+        // Команды из заголовочной таблицы
+        const headerTable = [...doc.querySelectorAll("table.nol")]
+            .find(table => {
+                const links = [
+                    ...table.querySelectorAll('a[href*="roster.php?num="]')
+                ];
+
+                const ids = links.map(a =>
+                    new URL(a.getAttribute("href"), location.origin)
+                        .searchParams.get("num")
+                );
+
+                return new Set(ids.filter(Boolean)).size === 2;
+            });
+
+        if (!headerTable) {
+            throw new Error("Не найдена таблица команд матча");
+        }
+
+        const teamMap = new Map();
+
+        for (const a of headerTable.querySelectorAll(
+            'a[href*="roster.php?num="]'
+        )) {
+            const url = new URL(a.getAttribute("href"), location.origin);
+            const id = url.searchParams.get("num");
+
+            if (id && !teamMap.has(id)) {
+                teamMap.set(id, {
+                    id,
+                    name: clean(a)
+                });
+            }
+        }
+
+        const teams = [...teamMap.values()];
+
+        if (teams.length !== 2) {
+            throw new Error(\`Определено команд: \${teams.length}\`);
+        }
+
+        // Фактические стили
+        const styleTable = [...doc.querySelectorAll("table.nol")]
+            .find(table =>
+                [...table.rows].some(row =>
+                    [...row.cells].some(cell => clean(cell) === "Стиль")
+                )
+            );
+
+        const styleRow = [...(styleTable?.rows || [])]
+            .find(row =>
+                [...row.cells].some(cell => clean(cell) === "Стиль")
+            );
+
+        if (!styleRow) {
+            throw new Error("Не найдена строка фактических стилей");
+        }
+
+        const actualStyles = [
+            styleRow.cells[0]?.querySelector("img")?.title || null,
+            styleRow.cells[2]?.querySelector("img")?.title || null
+        ];
+
+        // Исторические составы
+        const rosterTables = [...doc.querySelectorAll("table.tbl")]
+            .filter(table => {
+                const header = [...(table.rows[0]?.cells || [])]
+                    .map(clean);
+
+                header[3] = (header[3] || "").replace(/C/g, "С");
+
+                return (
+                    header.length === 12 &&
+                    header[0] === "Поз" &&
+                    header[2] === "В" &&
+                    header[3] === "НС" &&
+                    header[4] === "Спец" &&
+                    table.querySelectorAll(
+                        'a[href*="player.php?num="]'
+                    ).length >= 15
+                );
+            });
+
+        if (rosterTables.length !== 2) {
+            throw new Error(
+                \`Ожидалось 2 таблицы составов, найдено \${rosterTables.length}\`
+            );
+        }
+
+        function parseRoster(table) {
+            const players = new Map();
+
+            for (const row of [...table.rows].slice(1)) {
+                const link = row.querySelector(
+                    'a[href*="player.php?num="]'
+                );
+
+                if (!link) continue;
+
+                const url = new URL(
+                    link.getAttribute("href"),
+                    location.origin
+                );
+
+                const id = url.searchParams.get("num");
+                if (!id) continue;
+
+                const strengthText = clean(row.cells[3]);
+                const strength = Number(
+                    strengthText.replace(/[^\d]/g, "")
+                );
+
+                const player = {
+                    id,
+                    name: clean(link),
+                    position: clean(row.cells[0]),
+                    age: Number(clean(row.cells[2])),
+                    strength,
+                    skills: clean(row.cells[4])
+                };
+
+                if (
+                    !players.has(id) ||
+                    (!players.get(id).position && player.position)
+                ) {
+                    players.set(id, player);
+                }
+            }
+
+            return [...players.values()];
+        }
+
+        const rosters = rosterTables.map(parseRoster);
+
+        // Расчёт стилевых прибавок
+        const teamResults = teams.map((team, index) => {
+            const players = rosters[index];
+
+            const fieldPlayers = players.filter(
+                p => p.position !== "GK"
+            );
+
+            const totalStrength = fieldPlayers.reduce(
+                (sum, p) => sum + p.strength,
+                0
+            );
+
+            const bonuses = {};
+
+            for (const [style, skillMap] of Object.entries(STYLE_MAP)) {
+                let weightedBonus = 0;
+
+                for (const player of fieldPlayers) {
+                    for (const m of (player.skills || "").matchAll(
+                        /([А-ЯЁ]+)(\d*)/g
+                    )) {
+                        const skill = m[1];
+                        const level = Number(m[2] || 1);
+                        const percent = skillMap[skill] || 0;
+
+                        weightedBonus +=
+                            player.strength * level * percent;
+                    }
+                }
+
+                bonuses[style] = totalStrength
+                    ? weightedBonus / totalStrength
+                    : 0;
+            }
+
+            return {
+                ...team,
+                actualStyle: actualStyles[index],
+                totalPlayers: players.length,
+                goalkeepers: players.filter(p => p.position === "GK").length,
+                fieldPlayers: fieldPlayers.length,
+                totalStrength,
+                bonuses,
+                players
+            };
+        });
+
+        return {
+            matchId: match.matchId,
+            day: match.day,
+            season: match.season,
+            date: match.date,
+            tournament: match.tournament,
+            tour: match.tour,
+            result: match.result,
+            homeAway: match.homeAway,
+            opponentName: match.opponentName,
+            opponentId: match.opponentId,
+            score: match.score,
+            teams: teamResults
+        };
+    }
+
+    // ==================================================
+    // 4. МАССОВАЯ ЗАГРУЗКА ОТЧЁТОВ
+    // ==================================================
+
+    console.log("=== 3. ЗАГРУЗКА ОТЧЁТОВ МАТЧЕЙ ===");
+
+    let processedNow = 0;
+    let failedNow = 0;
+
+    for (let i = 0; i < DATA.matches.length; i++) {
+        const match = DATA.matches[i];
+
+        // Пропускаем уже успешно обработанные матчи
+        if (DATA.reports[match.matchId]) continue;
+
+        try {
+            const doc = await fetchDoc(match.url);
+            const result = parseMatch(doc, match);
+
+            // Проверяем наличие исследуемой команды
+            if (!result.teams.some(t => t.id === TEAM_ID)) {
+                throw new Error("В отчёте отсутствует исследуемая команда");
+            }
+
+            DATA.reports[match.matchId] = result;
+            processedNow++;
+
+        } catch (error) {
+            failedNow++;
+
+            DATA.errors.push({
+                stage: "report",
+                matchId: match.matchId,
+                season: match.season,
+                day: match.day,
+                error: String(error)
+            });
+        }
+
+        const completed = Object.keys(DATA.reports).length;
+
+        if (
+            processedNow % 10 === 0 ||
+            i === DATA.matches.length - 1
+        ) {
+            console.log(
+                \`Обработано \${completed}/\${DATA.matches.length}; \` +
+                \`новых за запуск: \${processedNow}; ошибок: \${failedNow}\`
+            );
+        }
+
+        await sleep(DELAY);
+    }
+
+    // ==================================================
+    // 5. ИТОГОВАЯ СТАТИСТИКА
+    // ==================================================
+
+    const reports = Object.values(DATA.reports);
+
+    DATA.completed = reports.length === DATA.matches.length;
+    DATA.finishedAt = new Date().toISOString();
+
+    const teamReports = reports
+        .map(report => ({
+            report,
+            team: report.teams.find(t => t.id === TEAM_ID)
+        }))
+        .filter(x => x.team);
+
+    console.log("======================================");
+    console.log("МАССОВЫЙ СБОР ЗАВЕРШЁН");
+    console.log("======================================");
+
+    console.table([{
+        teamId: TEAM_ID,
+        seasons: DATA.seasons.length,
+        matchesFound: DATA.matches.length,
+        reportsParsed: reports.length,
+        reportsMissing: DATA.matches.length - reports.length,
+        errors: DATA.errors.length,
+        completed: DATA.completed
+    }]);
+
+    console.log("=== РАСПРЕДЕЛЕНИЕ ПО СЕЗОНАМ ===");
+
+    console.table(DATA.seasons.map(season => ({
+        season,
+        matches: DATA.matches.filter(m => m.season === season).length,
+        parsed: reports.filter(r => r.season === season).length
+    })));
+
+    console.log("=== ФАКТИЧЕСКИЕ СТИЛИ БЛЭК ЛЕОПАРДС ===");
+
+    console.table(
+        Object.entries(
+            teamReports.reduce((acc, x) => {
+                const style = x.team.actualStyle || "Не определён";
+                acc[style] = (acc[style] || 0) + 1;
+                return acc;
+            }, {})
+        ).map(([style, count]) => ({ style, count }))
+    );
+
+    console.log("=== ОШИБКИ ===");
+    console.table(DATA.errors);
+
+    console.log("Полные данные доступны в:");
+    console.log("window.VSOL_BLACK_LEOPARDS_HISTORY");
+
+})();
