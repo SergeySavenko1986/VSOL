@@ -333,7 +333,7 @@
                 // В расчёте участвуют все заявленные игроки, включая вратарей.
                 for (const player of players) {
                     for (const m of (player.skills || "").matchAll(
-                        /([А-ЯЁ]+)(\d*)/g
+                        /([А-ЯЁ][а-яё]?)(\d*)/g
                     )) {
                         const skill = m[1];
                         const level = Number(m[2] || 1);
@@ -452,7 +452,7 @@
 
             for (const player of players) {
                 for (const m of (player.skills || "").matchAll(
-                    /([А-ЯЁ]+)(\d*)/g
+                    /([А-ЯЁ][а-яё]?)(\d*)/g
                 )) {
                     const skill = m[1];
                     const level = Number(m[2] || 1);
