@@ -825,6 +825,8 @@
         const sourceMatches = allSourceMatches.filter(match =>
             CATEGORY_FILTER[match.categories[0] ?? "Прочее"] !== false
         );
+        seasonResult.diagnostics.collectedUniqueMatches = allSourceMatches.length;
+        seasonResult.diagnostics.uniqueMatches = sourceMatches.length;
         console.log(`Сезон ${season}: фильтр оставил ${sourceMatches.length} из ${allSourceMatches.length} матчей.`);
 
         for (const match of sourceMatches) {
@@ -1325,7 +1327,10 @@
             factorEntries: totalFactorEntries,
 
             prs: 0,
-            pps: 0
+            pps: 0,
+            localPlusU19: seasonResult.teamProfiles.reduce((n,t)=>n+(t.localPlusU19||0),0),
+            localPlusU23: seasonResult.teamProfiles.reduce((n,t)=>n+(t.localPlusU23||0),0),
+            localPlusOthers: seasonResult.teamProfiles.reduce((n,t)=>n+(t.localPlusOthers||0),0)
         };
 
         const categorySummary = {};
