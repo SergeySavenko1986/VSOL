@@ -488,22 +488,27 @@
         return fetchProfileNationality(playerId);
     };
 
-    const parseMatchLocalPlusPlayers = (doc,teamIds) => {
+    const parseMatchLocalPlusPlayers = (doc,teamByName) => {
         const map=new Map();
         for(const table of doc.querySelectorAll("table")){
-            const rows=[...table.querySelectorAll("tr")];if(rows.length<2)continue;
-            const h=[...rows[0].querySelectorAll(":scope > th,:scope > td")];
+            const rows=[...table.rows];if(rows.length<2)continue;
+            const h=[...rows[0].cells];
             if(h.length!==12||normalizeText(h[0]?.innerText)!=="Поз")continue;
-            const link=h[1]?.querySelector('a[href*="roster.php"]')||table.querySelector('a[href*="roster.php"]');
-            const teamId=link?getIdFromUrl(link.href,["num"]):null;
-            if(!teamId||!teamIds.has(String(teamId)))continue;
+            const teamName=normalizeText(h[1]?.innerText);
+            const teamId=teamByName.get(teamName);
+            if(!teamId)continue;
             if(!map.has(String(teamId)))map.set(String(teamId),[]);
             for(const row of rows.slice(1)){
-                const c=[...row.querySelectorAll(":scope > td")];if(c.length<12)continue;
+                const c=[...row.cells];if(c.length<12)continue;
                 if(!row.querySelector('img[src*="svg/up.svg"],img[title="Плюс балл силы"]'))continue;
                 const a=c[1]?.querySelector('a[href*="player.php?num="]');
-                const id=a?getIdFromUrl(a.href,["num"]):null, age=toNumber(c[2]?.innerText);
-                if(id&&age!==null)map.get(String(teamId)).push({playerId:String(id),name:normalizeText(a.textContent),age});
+                const id=a?getIdFromUrl(a.href,["num"]):null;
+                const age=toNumber(c[2]?.innerText);
+                if(id&&age!==null)map.get(String(teamId)).push({
+                    playerId:String(id),
+                    name:normalizeText(a.textContent),
+                    age
+                });
             }
         }
         return map;
@@ -950,10 +955,11 @@
                 }
 
                 const teams = [];
-                const expectedTeamIds = new Set(links.map(link =>
-                    getIdFromUrl(link.href, ["num"])
-                ).filter(Boolean).map(String));
-                const playerPlusesByTeam = parseMatchLocalPlusPlayers(doc, expectedTeamIds);
+                const teamByName = new Map(links.map(link => [
+                    normalizeText(link.querySelector("b")?.textContent || link.textContent),
+                    String(getIdFromUrl(link.href, ["num"]) || "")
+                ]).filter(([name,id]) => name && id));
+                const playerPlusesByTeam = parseMatchLocalPlusPlayers(doc, teamByName);
 
                 for (const side of [1, 2]) {
                     const link = links[side - 1];
