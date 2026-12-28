@@ -397,7 +397,7 @@
         const v=String(raw??"").trim();
         if(!v||v==="undefined")return null;
         if(v==="null")return null;
-        if(/^-?\\d+(?:\\.\\d+)?$/.test(v))return Number(v);
+        if(/^-?\d+(?:\.\d+)?$/.test(v))return Number(v);
         if(v.startsWith('"')){try{return JSON.parse(v)}catch(e){}}
         if(v.startsWith("'"))return v.slice(1,-1).replace(/\\'/g,"'").replace(/\\\\/g,"\\");
         return v;
@@ -407,7 +407,7 @@
         const marker=html.indexOf("var plrdat");
         if(marker<0)return new Map();
         const eq=html.indexOf("=",marker);if(eq<0)return new Map();
-        let p=eq+1;while(/\\s/.test(html[p]||""))p++;
+        let p=eq+1;while(/\s/.test(html[p]||""))p++;
         const map=new Map();
         if(html[p]==="["){
             const block=readBalancedArray(html,p);
@@ -420,7 +420,7 @@
                 return map;
             }catch(e){}}
         }
-        const tail=html.slice(eq+1), re=/new\\s+jPlayer\\s*\\(/g;let m;
+        const tail=html.slice(eq+1), re=/new\s+jPlayer\s*\(/g;let m;
         while((m=re.exec(tail))){
             const open=tail.indexOf("(",m.index);let d=0,q=null,esc=false,close=-1;
             for(let i=open;i<tail.length;i++){
@@ -464,7 +464,7 @@
                 [...row.querySelectorAll('a[href*="player.php?num="]')]
                     .some(a=>getIdFromUrl(a.href,["num"])===key));
             const img=tr?.querySelector('img[src*="cntr/"]');
-            const id=img?.getAttribute("src")?.match(/cntr\\/(\\d+)\\.gif/i)?.[1];
+            const id=img?.getAttribute("src")?.match(/cntr\/(\d+)\.gif/i)?.[1];
             if(!id)throw Error(`Национальность игрока ${key} не найдена в его строке профиля`);
             return {playerId:key,natId:Number(id),nationality:img.title||null,source:"profile"};
         })();
