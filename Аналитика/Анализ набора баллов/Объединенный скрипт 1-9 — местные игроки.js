@@ -391,7 +391,7 @@
     // Извлекает JSON-массив plrdat из архивного ростера.
     // Конец массива ищется сканированием скобок с учётом строк и escape-последовательностей.
     const parseArchiveNationalityMap = html => {
-        const assignment = /\\bplrdat\\s*=\\s*/.exec(html);
+        const assignment = /\bplrdat\s*=\s*/.exec(html);
 
         if (!assignment) {
             throw new Error("В архивном ростере не найден массив plrdat.");
@@ -470,9 +470,9 @@
         if (!row) return null;
 
         const flag = [...row.querySelectorAll('img[src*="cntr/"]')]
-            .find(img => /cntr\\/\\d+\\.gif/i.test(img.getAttribute("src") || ""));
+            .find(img => /cntr\/\d+\.gif/i.test(img.getAttribute("src") || ""));
 
-        const match = flag?.getAttribute("src")?.match(/cntr\\/(\\d+)\\.gif/i);
+        const match = flag?.getAttribute("src")?.match(/cntr\/(\d+)\.gif/i);
 
         return match?.[1] ?? null;
     };
@@ -538,12 +538,12 @@
 
             const plus = marks.filter(img =>
                 img.title === "Плюс балл силы" ||
-                /(?:^|\\/)up\\.svg(?:$|\\?)/i.test(img.getAttribute("src") || "")
+                /(?:^|\/)up\.svg(?:$|\?)/i.test(img.getAttribute("src") || "")
             ).length;
 
             const minus = marks.filter(img =>
                 img.title === "Минус балл силы" ||
-                /(?:^|\\/)dn\\.svg(?:$|\\?)/i.test(img.getAttribute("src") || "")
+                /(?:^|\/)dn\.svg(?:$|\?)/i.test(img.getAttribute("src") || "")
             ).length;
 
             if (!plus && !minus) continue;
