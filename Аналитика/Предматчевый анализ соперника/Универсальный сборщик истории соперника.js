@@ -8,6 +8,7 @@
 
     const OWN_TEAM_ID = "267";
     const DELAY = 350;
+    const STYLE_DELTA_THRESHOLD = 10;
 
     // ============================================================
     // СЛУЖЕБНЫЕ ФУНКЦИИ И СПРАВОЧНИКИ
@@ -973,90 +974,221 @@
     console.log("=== ОШИБКИ ===");
     console.table(DATA.errors);
 
-    console.log("Полные данные доступны в window.VSOL_OPPONENT_HISTORY.runs[\"" +
-        CONFIG_KEY + "\"]");
+    console.log("Полные данные доступны в window.VSOL_OPPONENT_HISTORY.run    // Направление прокачки определяется по суммарным уровням спецвозможностей.
+    function classifyDevelopment(players) {
+        const totals = {
+            rain: 0,
+            sun: 0,
+            neutral: 0,
+            all: 0
+        };
 
-    const exportPayload = {
-        config: CONFIG,
-        seasons: DATA.seasons,
-        matchesFound: DATA.matches.length,
-        reportsParsed: targetReports.length,
-        optimization2Parsed,
-        optimization2Unavailable,
-        optimization2Unclassified,
-        reportsMissing,
-        completed: DATA.completed,
-        matches: targetReports.map(report => {
-            const target = report.teams.find(
-                team => team.id === TARGET_TEAM_ID
-            );
-            const opponent = report.teams.find(
-                team => team.id !== TARGET_TEAM_ID
-            );
+        for (const player of (players || [])) {
+            for (const item of String(player.skills || "").matchAll(
+                /([А-ЯЁ][а-яё]?)(\d*)/g
+            )) {
+                const skill = item[1];
+                const level = Number(item[2] || 1);
 
-            return {
-                matchId: report.matchId,
-                season: report.season,
-                day: report.day,
-                date: report.date,
-                tournament: report.tournament,
-                tour: report.tour,
-                targetTeamId: TARGET_TEAM_ID,
-                targetTeamName: target?.name || targetTeam.name,
-                opponentName: opponent?.name || report.opponentName,
-                opponentId: opponent?.id || report.opponentId,
-                targetActualStyle: target?.actualStyle || null,
-                opponentActualStyle: opponent?.actualStyle || null,
-                targetOptimization2: report.targetOptimization2 ?? null,
-                targetMotivation: report.targetMotivation || null,
-                targetOptimization2Status:
-                    report.targetOptimization2Status || "unknown",
-                targetOptimization2Reason:
-                    report.targetOptimization2Reason || null
-            };
-        }),
-        errors: DATA.errors
-    };
+                totals.all += level;
 
-    const clipboardText = JSON.stringify(exportPayload, null, 2);
-
-    async function copyToClipboard(text) {
-        try {
-            await navigator.clipboard.writeText(text);
-            return "copied";
-        } catch (error) {
-            const textarea = document.createElement("textarea");
-            textarea.value = text;
-            textarea.style.position = "fixed";
-            textarea.style.opacity = "0";
-            document.body.appendChild(textarea);
-            textarea.select();
-
-            const copied = document.execCommand("copy");
-            textarea.remove();
-
-            if (!copied) {
-                throw new Error("Не удалось скопировать в буфер обмена");
+                if (["Ск", "Г", "Пд"].includes(skill)) {
+                    totals.rain += level;
+                } else if (["Км", "Д", "Пк"].includes(skill)) {
+                    totals.sun += level;
+                } else {
+                    totals.neutral += level;
+                }
             }
-            return "copied_fallback";
         }
+
+        let direction;
+
+        if (totals.all <= 20) {
+            direction = "Перерег";
+        } else if ((totals.rain + totals.sun) / totals.all < 0.10) {
+            direction = "Нейтральная";
+        } else if (
+            totals.rain + totals.sun > 0 &&
+            Math.abs(totals.rain - totals.sun) /
+                (totals.rain + totals.sun) < 0.20
+        ) {
+            direction = "Разностиль";
+        } else if (totals.rain > totals.sun) {
+            direction = "Дождевая";
+        } else if (totals.sun > totals.rain) {
+            direction = "Солнечная";
+        } else {
+            direction = "Разностиль";
+        }
+
+        return { direction, totals };
     }
 
-    try {
-        const copyStatus = await copyToClipboard(clipboardText);
-        console.log(
-            copyStatus === "copied"
-                ? "ИТОГОВЫЙ JSON СКОПИРОВАН В БУФЕР ОБМЕНА."
-                : "ИТОГОВЫЙ JSON СКОПИРОВАН РЕЗЕРВНЫМ СПОСОБОМ."
+    function getTopStyles(bonuses) {
+        return Object.entries(bonuses || {})
+            .filter(([style, value]) =>
+                Object.prototype.hasOwnProperty.call(STYLE_MAP, style) &&
+                Number.isFinite(Number(value))
+            )
+            .sort((a, b) => Number(b[1]) - Number(a[1]))
+            .slice(0, 3)
+            .map(([style, value]) => ({
+                style,
+                value: Number(value)
+            }));
+    }
+
+    function classifyStyleType(topStyles, direction) {
+        if (!["Солнечная", "Дождевая"].includes(direction)) {
+            return null;
+        }
+
+        if (topStyles.length < 3) return "Недостаточно данных";
+
+        const c1 = topStyles[0].value;
+        const c2 = topStyles[1].value;
+        const c3 = topStyles[2].value;
+        const delta = c1 - c3;
+
+        if (delta < STYLE_DELTA_THRESHOLD) {
+            return "Трёхстилевая";
+        }
+
+        if (c2 > c1 - delta / 2) {
+            return "Двухстилевая";
+        }
+
+        return "Одностилевая";
+    }
+
+    const exportRows = targetReports.map(report => {
+        const target = report.teams.find(
+            team => team.id === TARGET_TEAM_ID
         );
-        console.log(
-            "В буфер передано матчей: " + exportPayload.matches.length +
-            "; Опт2 найдено: " + optimization2Parsed +
-            "; ошибок: " + DATA.errors.length
+        const opponent = report.teams.find(
+            team => team.id !== TARGET_TEAM_ID
         );
-    } catch (error) {
-        console.error("Не удалось скопировать итоговый JSON:", error);
-        console.log("Итоговый JSON доступен в переменной exportPayload.");
+
+        if (!target || !opponent) {
+            throw new Error(
+                "Нельзя сформировать строку CSV: не определены обе команды в матче " +
+                report.matchId
+            );
+        }
+
+        const development = classifyDevelopment(opponent.players);
+        const topStyles = getTopStyles(opponent.bonuses);
+        const styleType = classifyStyleType(
+            topStyles,
+            development.direction
+        );
+
+        return {
+            matchId: report.matchId,
+            season: report.season,
+            day: report.day,
+            date: report.date,
+            tournament: report.tournament,
+            targetOptimization2: report.targetOptimization2 ?? "",
+            targetMotivation: report.targetMotivation || "Нет данных",
+            targetActualStyle: target.actualStyle || "",
+            opponentActualStyle: opponent.actualStyle || "",
+            opponentDevelopment: development.direction,
+            opponentStyleType: styleType || "",
+            style1: topStyles[0]?.style || "",
+            style2: topStyles[1]?.style || "",
+            style3: topStyles[2]?.style || ""
+        };
+    });
+
+    const csvColumns = [
+        ["ID матча", "matchId"],
+        ["Сезон", "season"],
+        ["День", "day"],
+        ["Дата", "date"],
+        ["Турнир", "tournament"],
+        ["Опт2 таргетной команды, %", "targetOptimization2"],
+        ["Показатель мотивации", "targetMotivation"],
+        ["Фактический стиль таргетной команды", "targetActualStyle"],
+        ["Фактический стиль соперника", "opponentActualStyle"],
+        ["Направление прокачки соперника", "opponentDevelopment"],
+        ["Тип стилевой прокачки соперника", "opponentStyleType"],
+        ["Стиль 1 соперника", "style1"],
+        ["Стиль 2 соперника", "style2"],
+        ["Стиль 3 соперника", "style3"]
+    ];
+
+    const csvEscape = value => {
+        const text = value === null || value === undefined
+            ? ""
+            : String(value);
+        return '"' + text.replace(/"/g, '""') + '"';
+    };
+
+    // Разделитель «;» корректно открывается в Excel с региональными настройками
+    // русской/европейской локали. BOM обеспечивает распознавание UTF-8.
+    const csvText = "\uFEFF" + [
+        csvColumns.map(([title]) => csvEscape(title)).join(";"),
+        ...exportRows.map(row =>
+            csvColumns.map(([, key]) => {
+                const value = row[key];
+                return csvEscape(
+                    typeof value === "number"
+                        ? String(value).replace(".", ",")
+                        : value
+                );
+            }).join(";")
+        )
+    ].join("\r\n");
+
+    const safeName = value => String(value || "team")
+        .normalize("NFKD")
+        .replace(/[^\w-]+/g, "_")
+        .replace(/^_+|_+$/g, "");
+
+    const fileName = [
+        "VSOL_opponent_history",
+        safeName(targetTeam.name),
+        "vs",
+        safeName(ownTeam.name),
+        upcomingMatchId
+    ].join("_") + ".csv";
+
+    console.log("=== ПРЕДПРОСМОТР CSV ===");
+    console.table(exportRows.slice(0, 10));
+    console.log({
+        rows: exportRows.length,
+        columns: csvColumns.length,
+        styleDeltaThreshold: STYLE_DELTA_THRESHOLD,
+        fileName
+    });
+
+    if (window.confirm(
+        "Сбор завершён. Экспортировать " + exportRows.length +
+        " матчей в CSV-файл?"
+    )) {
+        const blob = new Blob([csvText], {
+            type: "text/csv;charset=utf-8;"
+        });
+        const objectUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = objectUrl;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+
+        console.log("CSV-файл подготовлен к скачиванию:", fileName);
+    } else {
+        console.log(
+            "Экспорт CSV пропущен. Для повторного экспорта используйте сохранённые " +
+            "данные window.VSOL_OPPONENT_HISTORY."
+        );
+    }
+
+ в переменной exportPayload.");
     }
 
 })();
