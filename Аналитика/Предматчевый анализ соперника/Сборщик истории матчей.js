@@ -289,7 +289,7 @@
             clean(optimization2Cell);
 
         const optimization2Match = optimization2Text.match(
-            /(\\d+(?:[.,]\\d+)?)\\s*%/
+            /(\d+(?:[.,]\d+)?)\s*%/
         );
 
         if (!optimization2Match) {
