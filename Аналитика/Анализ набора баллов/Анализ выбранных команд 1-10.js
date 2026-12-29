@@ -661,12 +661,49 @@
                         return match && Number(match[1]) === natId;
                     });
 
-                const teamNameMatch =
-                    bodyText.match(/(?:^| )([^ ()][^()]{1,70}?)[ ]*[(][^(),]*, *[^()]+[)]/) ||
-                    titleText.match(/(?:^| )([^ ()][^()]{1,70}?)[ ]*[(][^(),]*, *[^()]+[)]/);
-
-                const teamName = normalizeText(teamNameMatch?.[1] || `Команда ${id}`);
                 const countryName = countryFlag?.getAttribute("title") || null;
+
+                // Название клуба берём из отдельного DIV формата:
+                // "Сампдория (Генуя, Италия)".
+                // Проверяем страну в подписи, чтобы не захватить посторонний текст.
+                const teamNameCandidates = [...doc.querySelectorAll("div")]
+                    .filter(el => el.children.length === 0)
+                    .map(el => normalizeText(el.textContent))
+                    .map(text => {
+                        const match = text.match(/^(.{2,70}?)\\s*\\(([^(),]+),\\s*([^()]+)\\)$/);
+                        return match
+                            ? {
+                                name: normalizeText(match[1]),
+                                city: normalizeText(match[2]),
+                                country: normalizeText(match[3])
+                            }
+                            : null;
+                    })
+                    .filter(Boolean);
+
+                const matchingNameCandidates = countryName
+                    ? teamNameCandidates.filter(candidate =>
+                        candidate.country.toLowerCase() === countryName.toLowerCase()
+                    )
+                    : teamNameCandidates;
+
+                const uniqueTeamNames = unique(
+                    matchingNameCandidates.map(candidate => candidate.name)
+                );
+
+                if (uniqueTeamNames.length > 1) {
+                    throw new Error(
+                        `Не удалось однозначно определить название клуба: ${uniqueTeamNames.join(" / ")}`
+                    );
+                }
+
+                const teamName = uniqueTeamNames[0] || `Команда ${id}`;
+
+                if (teamName === `Команда ${id}`) {
+                    throw new Error(
+                        "Не удалось найти название клуба в DIV с форматом «Название (Город, Страна)»."
+                    );
+                }
 
                 teams.push({
                     id,
