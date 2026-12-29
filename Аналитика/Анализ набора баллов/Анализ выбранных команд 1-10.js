@@ -643,8 +643,8 @@
                     });
 
                 const teamNameMatch =
-                    bodyText.match(/^(.{2,100}?)\s*\([^()]*,\s*[^()]+\)/) ||
-                    titleText.match(/^(.{2,100}?)\s*\([^()]*,\s*[^()]+\)/);
+                    bodyText.match(/(?:^|\\s)([^\\s][^()]{1,70}?)\\s*\\([^()]*,\\s*[^()]+\\)/) ||
+                    titleText.match(/(?:^|\\s)([^\\s][^()]{1,70}?)\\s*\\([^()]*,\\s*[^()]+\\)/);
 
                 const teamName = normalizeText(teamNameMatch?.[1] || `Команда ${id}`);
                 const countryName = countryFlag?.getAttribute("title") ||
