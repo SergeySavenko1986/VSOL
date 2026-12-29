@@ -663,21 +663,27 @@
 
                 const countryName = countryFlag?.getAttribute("title") || null;
 
-                // Название клуба берём из отдельного DIV формата:
-                // "Сампдория (Генуя, Италия)".
-                // Проверяем страну в подписи, чтобы не захватить посторонний текст.
+                // Основной источник — DIV с подписью «Название (Город, Страна)».
+                // Важно: в RegExp используются обычные \\s, а не экранированные \\\\s.
                 const teamNameCandidates = [...doc.querySelectorAll("div")]
                     .filter(el => el.children.length === 0)
                     .map(el => normalizeText(el.textContent))
                     .map(text => {
-                        const match = text.match(/^(.{2,70}?)\\s*\\(([^(),]+),\\s*([^()]+)\\)$/);
-                        return match
-                            ? {
-                                name: normalizeText(match[1]),
-                                city: normalizeText(match[2]),
-                                country: normalizeText(match[3])
-                            }
-                            : null;
+                        const match = text.match(/^(.{2,70}?)\s*\(([^(),]+),\s*([^()]+)\)$/);
+                        if (!match) return null;
+
+                        const name = normalizeText(match[1]);
+                        const city = normalizeText(match[2]);
+                        const country = normalizeText(match[3]);
+
+                        // Отсекаем служебные фрагменты и мусор из скриптов/заметок.
+                        if (
+                            !/^[\\p{L}\\p{N}][\\p{L}\\p{N} .’'\\-]{1,69}$/u.test(name) ||
+                            /\\b(?:var|function|my_notes|javascript)\\b/i.test(name) ||
+                            name.includes("??")
+                        ) return null;
+
+                        return { name, city, country };
                     })
                     .filter(Boolean);
 
@@ -687,23 +693,34 @@
                     )
                     : teamNameCandidates;
 
-                const uniqueTeamNames = unique(
+                let uniqueTeamNames = unique(
                     matchingNameCandidates.map(candidate => candidate.name)
                 );
 
-                if (uniqueTeamNames.length > 1) {
+                // Резервный источник — короткий текст в жирном теге <b>.
+                // На диагностике страницы клуба именно там было чистое название.
+                if (uniqueTeamNames.length === 0) {
+                    const boldNames = unique(
+                        [...doc.querySelectorAll("b")]
+                            .filter(el => el.children.length === 0)
+                            .map(el => normalizeText(el.textContent))
+                            .filter(name =>
+                                /^[\\p{L}\\p{N}][\\p{L}\\p{N} .’'\\-]{1,69}$/u.test(name) &&
+                                !/\\b(?:var|function|my_notes|javascript)\\b/i.test(name) &&
+                                !name.includes("??")
+                            )
+                    );
+
+                    if (boldNames.length === 1) uniqueTeamNames = boldNames;
+                }
+
+                if (uniqueTeamNames.length !== 1) {
                     throw new Error(
-                        `Не удалось однозначно определить название клуба: ${uniqueTeamNames.join(" / ")}`
+                        `Не удалось однозначно определить название клуба. Кандидаты DIV: ${uniqueTeamNames.join(" / ") || "нет"}`
                     );
                 }
 
-                const teamName = uniqueTeamNames[0] || `Команда ${id}`;
-
-                if (teamName === `Команда ${id}`) {
-                    throw new Error(
-                        "Не удалось найти название клуба в DIV с форматом «Название (Город, Страна)»."
-                    );
-                }
+                const teamName = uniqueTeamNames[0];
 
                 teams.push({
                     id,
