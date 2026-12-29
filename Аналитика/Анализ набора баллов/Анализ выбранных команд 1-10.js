@@ -601,28 +601,39 @@
                 const bodyText = normalizeText(doc.body?.innerText || "");
                 const titleText = normalizeText(doc.title || "");
 
-                // Предпочтительный источник ID страны — ссылка на страницу федерации.
-                const federationLinks = [...doc.querySelectorAll('a[href*="teams_cntr.php"]')];
-                const linkedIds = unique(federationLinks.map(a =>
-                    getIdFromUrl(a.getAttribute("href"), ["num", "nat_id", "country_id"])
-                ).filter(Boolean));
+                // Основной источник ID страны — параметр country в ссылках
+                // статистики именно выбранной команды.
+                const statisticsLinks = [...doc.querySelectorAll('a[href*="statistics.php"]')];
+                const linkedIds = unique(statisticsLinks.map(a => {
+                    const href = a.getAttribute("href") || "";
+                    const teamId = getIdFromUrl(href, ["find_team"]);
+                    if (teamId !== id) return null;
+
+                    try {
+                        const parsed = new URL(href, BASE_URL);
+                        const countryId = parsed.searchParams.get("country");
+                        const continentId = parsed.searchParams.get("continent");
+
+                        if (!countryId || countryId === "0") return null;
+                        if (!continentId || continentId === "0") return null;
+
+                        return String(countryId);
+                    } catch (error) {
+                        return null;
+                    }
+                }).filter(Boolean));
 
                 // Резервный источник — ID в имени файла флага страны.
-                // Ищем флаги до таблицы состава, чтобы не принять национальность игрока за страну клуба.
-                const rosterTable = [...doc.querySelectorAll("table")].find(table => {
-                    const text = normalizeText(table.innerText).toLowerCase();
-                    return text.includes("игрок") && (text.includes("нац") || text.includes("поз"));
-                });
-
-                let headerHtml = doc.body?.innerHTML || "";
-                if (rosterTable) {
-                    const pos = headerHtml.indexOf(rosterTable.outerHTML);
-                    if (pos >= 0) headerHtml = headerHtml.slice(0, pos);
-                }
-
+                // Ищем флаг по всей странице: национальности игроков
+                // могут находиться ниже, но ID страны сверяется с ссылками клуба.
                 const flagIds = unique(
-                    [...headerHtml.matchAll(/cntr\/(\d+)\.(?:gif|png|jpg|webp)/gi)]
-                        .map(match => match[1])
+                    [...doc.querySelectorAll('img[src*="cntr/"]')]
+                        .map(img => {
+                            const match = (img.getAttribute("src") || "")
+                                .match(/cntr\/(\d+)\.(?:gif|png|jpg|webp)/i);
+                            return match ? match[1] : null;
+                        })
+                        .filter(Boolean)
                 );
 
                 if (
@@ -631,7 +642,7 @@
                     Number(linkedIds[0]) !== Number(flagIds[0])
                 ) {
                     throw new Error(
-                        `ID страны в ссылке и флаге не совпадают: ${linkedIds[0]} / ${flagIds[0]}`
+                        `ID страны в ссылках статистики и флаге не совпадают: ${linkedIds[0]} / ${flagIds[0]}`
                     );
                 }
 
@@ -640,7 +651,7 @@
 
                 if (!natId || !Number.isFinite(natId)) {
                     throw new Error(
-                        `Не удалось однозначно определить ID страны клуба. links=${linkedIds.join(",") || "нет"}, flags=${flagIds.join(",") || "нет"}`
+                        `Не удалось однозначно определить ID страны клуба. statistics.country=${linkedIds.join(",") || "нет"}, flags=${flagIds.join(",") || "нет"}`
                     );
                 }
 
@@ -655,9 +666,7 @@
                     titleText.match(/(?:^| )([^ ()][^()]{1,70}?)[ ]*[(][^(),]*, *[^()]+[)]/);
 
                 const teamName = normalizeText(teamNameMatch?.[1] || `Команда ${id}`);
-                const countryName = countryFlag?.getAttribute("title") ||
-                    federationLinks.find(a => getIdFromUrl(a.getAttribute("href"), ["num", "nat_id", "country_id"]) === String(natId))?.textContent?.trim() ||
-                    null;
+                const countryName = countryFlag?.getAttribute("title") || null;
 
                 teams.push({
                     id,
