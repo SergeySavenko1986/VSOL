@@ -974,7 +974,9 @@
     console.log("=== ОШИБКИ ===");
     console.table(DATA.errors);
 
-    console.log("Полные данные доступны в window.VSOL_OPPONENT_HISTORY.run    // Направление прокачки определяется по суммарным уровням спецвозможностей.
+    console.log("Полные данные доступны в window.VSOL_OPPONENT_HISTORY.runs[" + JSON.stringify(CONFIG_KEY) + "].");
+
+    // Направление прокачки определяется по суммарным уровням спецвозможностей.
     function classifyDevelopment(players) {
         const totals = {
             rain: 0,
@@ -1187,9 +1189,6 @@
             "Экспорт CSV пропущен. Для повторного экспорта используйте сохранённые " +
             "данные window.VSOL_OPPONENT_HISTORY."
         );
-    }
-
- в переменной exportPayload.");
     }
 
 })();
