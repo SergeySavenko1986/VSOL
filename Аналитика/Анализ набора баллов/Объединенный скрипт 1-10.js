@@ -1484,6 +1484,10 @@
                 minus: team.minus,
                 balance: team.balance,
 
+                ...Object.fromEntries(
+                    Object.keys(LOCAL_POINT_HEADERS).map(key => [key, team[key] || 0])
+                ),
+
                 mvp: team.mvp,
 
                 prs: team.factors.prs,
@@ -2011,6 +2015,9 @@
                 plus: team.plus,
                 minus: team.minus,
                 balance: team.balance,
+                ...Object.fromEntries(
+                    Object.keys(LOCAL_POINT_HEADERS).map(key => [key, team[key] || 0])
+                ),
                 mvp: team.mvp,
                 prs: team.factors.prs,
                 pps: team.factors.pps
