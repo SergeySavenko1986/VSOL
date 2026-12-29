@@ -1143,8 +1143,9 @@
     ].join("\r\n");
 
     const safeName = value => String(value || "team")
-        .normalize("NFKD")
-        .replace(/[^\w-]+/g, "_")
+        .replace(/[\\/:*?"<>|]+/g, "_")
+        .replace(/\s+/g, "_")
+        .replace(/_+/g, "_")
         .replace(/^_+|_+$/g, "");
 
     const fileName = [
