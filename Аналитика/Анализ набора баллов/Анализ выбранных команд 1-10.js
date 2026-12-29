@@ -678,8 +678,8 @@
 
                         // Отсекаем служебные фрагменты и мусор из скриптов/заметок.
                         if (
-                            !/^[\\p{L}\\p{N}][\\p{L}\\p{N} .’'\\-]{1,69}$/u.test(name) ||
-                            /\\b(?:var|function|my_notes|javascript)\\b/i.test(name) ||
+                            !/^[\p{L}\p{N}][\p{L}\p{N} .’'\-]{1,69}$/u.test(name) ||
+                            /\b(?:var|function|my_notes|javascript)\b/i.test(name) ||
                             name.includes("??")
                         ) return null;
 
@@ -705,8 +705,8 @@
                             .filter(el => el.children.length === 0)
                             .map(el => normalizeText(el.textContent))
                             .filter(name =>
-                                /^[\\p{L}\\p{N}][\\p{L}\\p{N} .’'\\-]{1,69}$/u.test(name) &&
-                                !/\\b(?:var|function|my_notes|javascript)\\b/i.test(name) &&
+                                /^[\p{L}\p{N}][\p{L}\p{N} .’'\-]{1,69}$/u.test(name) &&
+                                !/\b(?:var|function|my_notes|javascript)\b/i.test(name) &&
                                 !name.includes("??")
                             )
                     );
