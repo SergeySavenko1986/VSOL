@@ -1,7 +1,7 @@
 (async () => {
     // =========================================================
     // АНАЛИЗ ВЫБРАННЫХ КОМАНД ВСОЛ + МЕСТНЫЕ ИГРОКИ — MULTI-SEASON
-    // Федерация определяется автоматически из URL открытой страницы.
+    // Команды задаются в конфигураторе; страна каждой определяется по странице клуба.
     // Результат: общая статистика + отдельные листы сезонов в XLSX.
     // =========================================================
 
@@ -105,14 +105,20 @@
         return;
     }
 
-    const normalizedTeamIds = TEAM_IDS.map(id => String(id));
-
     if (
         !Array.isArray(TEAM_IDS) ||
         !TEAM_IDS.length ||
-        TEAM_IDS.some(id => !/^\\d+$/.test(String(id))) ||
-        new Set(normalizedTeamIds).size !== normalizedTeamIds.length
+        TEAM_IDS.some(id => !/^\d+$/.test(String(id)))
     ) {
+        console.error(
+            "Некорректный список TEAM_IDS. Укажи числовые ID команд, например [267, 3258]."
+        );
+        return;
+    }
+
+    const normalizedTeamIds = TEAM_IDS.map(id => String(id));
+
+    if (new Set(normalizedTeamIds).size !== normalizedTeamIds.length) {
         console.error(
             "Некорректный список TEAM_IDS. Укажи уникальные числовые ID команд, например [267, 3258]."
         );
@@ -570,7 +576,7 @@
     };
 
     // =========================================================
-    // ЭТАП 1. СБОР СПИСКА КОМАНД ФЕДЕРАЦИИ
+    // ЭТАП 1. ЗАГРУЗКА ВЫБРАННЫХ КОМАНД И ОПРЕДЕЛЕНИЕ СТРАН
     // =========================================================
 
     const collectTargetTeams = async () => {
@@ -611,7 +617,7 @@
                 }
 
                 const flagIds = unique(
-                    [...headerHtml.matchAll(/cntr\\/(\\d+)\\.(?:gif|png|jpg|webp)/gi)]
+                    [...headerHtml.matchAll(/cntr\/(\d+)\.(?:gif|png|jpg|webp)/gi)]
                         .map(match => match[1])
                 );
 
@@ -620,7 +626,7 @@
 
                 // Дополнительная попытка: данные клуба/страны могут присутствовать в JS-переменных.
                 if (!natId) {
-                    const embedded = html.match(/(?:nat_id|country_id|cntr_id)\\s*[:=]\\s*["']?(\\d+)/i);
+                    const embedded = html.match(/(?:nat_id|country_id|cntr_id)\s*[:=]\s*["']?(\d+)/i);
                     if (embedded) natId = Number(embedded[1]);
                 }
 
@@ -632,12 +638,12 @@
 
                 const countryFlag = [...doc.querySelectorAll('img[src*="cntr/"]')]
                     .find(img => {
-                        const match = img.getAttribute("src")?.match(/cntr\\/(\\d+)\\./i);
+                        const match = img.getAttribute("src")?.match(/cntr\/(\d+)\./i);
                         return match && Number(match[1]) === natId;
                     });
 
                 const teamNameMatch =
-                    bodyText.match(/^(.{2,100}?)\\s*\\([^()]*,\\s*[^()]+\\)/) ||
+                    bodyText.match(/^(.{2,100}?)\s*\([^()]*,\s*[^()]+\)/) ||
                     titleText.match(/^(.{2,100}?)\\s*\\([^()]*,\\s*[^()]+\\)/);
 
                 const teamName = normalizeText(teamNameMatch?.[1] || `Команда ${id}`);
