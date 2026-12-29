@@ -1064,7 +1064,47 @@
         return "Одностилевая";
     }
 
-    const exportRows = targetReports.map(report => {
+    function parseMatchDate(value) {
+        const text = String(value || "").trim();
+
+        // Основной формат даты ВСОЛ: ДД.ММ.ГГГГ.
+        let match = text.match(/^(\d{1,2})[.\-/](\d{1,2})[.\-/](\d{4})$/);
+        if (match) {
+            const [, day, month, year] = match;
+            return new Date(Number(year), Number(month) - 1, Number(day)).getTime();
+        }
+
+        // Резервный ISO-формат: ГГГГ-ММ-ДД.
+        match = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (match) {
+            const [, year, month, day] = match;
+            return new Date(Number(year), Number(month) - 1, Number(day)).getTime();
+        }
+
+        const timestamp = Date.parse(text);
+        return Number.isFinite(timestamp) ? timestamp : null;
+    }
+
+    // Сортируем хронологически: от самых ранних матчей к самым поздним.
+    // Если дата не распознана, используем сезон и игровой день как резерв.
+    const sortedTargetReports = [...targetReports].sort((a, b) => {
+        const dateA = parseMatchDate(a.date);
+        const dateB = parseMatchDate(b.date);
+
+        if (dateA !== null && dateB !== null && dateA !== dateB) {
+            return dateA - dateB;
+        }
+        if (dateA !== null && dateB === null) return -1;
+        if (dateA === null && dateB !== null) return 1;
+
+        return (
+            Number(a.season || 0) - Number(b.season || 0) ||
+            Number(a.day || 0) - Number(b.day || 0) ||
+            Number(a.matchId || 0) - Number(b.matchId || 0)
+        );
+    });
+
+    const exportRows = sortedTargetReports.map(report => {
         const target = report.teams.find(
             team => team.id === TARGET_TEAM_ID
         );
@@ -1095,6 +1135,7 @@
             targetOptimization2: report.targetOptimization2 ?? "",
             targetMotivation: report.targetMotivation || "Нет данных",
             targetActualStyle: target.actualStyle || "",
+            opponentName: report.opponentName || opponent.name || "",
             opponentActualStyle: opponent.actualStyle || "",
             opponentDevelopment: development.direction,
             opponentStyleType: styleType || "",
@@ -1113,6 +1154,7 @@
         ["Опт2 таргетной команды, %", "targetOptimization2"],
         ["Показатель мотивации", "targetMotivation"],
         ["Фактический стиль таргетной команды", "targetActualStyle"],
+        ["Команда соперника", "opponentName"],
         ["Фактический стиль соперника", "opponentActualStyle"],
         ["Направление прокачки соперника", "opponentDevelopment"],
         ["Тип стилевой прокачки соперника", "opponentStyleType"],
