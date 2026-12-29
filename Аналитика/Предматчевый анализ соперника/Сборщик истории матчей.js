@@ -14,6 +14,15 @@
         "Бразильский": { Пк: 4, Д: 10, Км: 6 }
     };
 
+    const OPTIMIZATION2_TITLE =
+        "Соотношение силы игравшего состава к рейтингу команды";
+
+    function classifyMotivation(optimization2) {
+        if (optimization2 < 80) return "Немотивированная игра";
+        if (optimization2 < 105) return "Нормальная игра";
+        return "Мотивированная игра";
+    }
+
     // Сохраняем прогресс между запусками
     const DATA = window.VSOL_BLACK_LEOPARDS_HISTORY ||= {
         teamId: TEAM_ID,
@@ -224,6 +233,83 @@
             throw new Error(`Определено команд: ${teams.length}`);
         }
 
+        // Определяем положение Блэк Леопардс в заголовке:
+        // первая команда соответствует левой стороне отчёта,
+        // вторая — правой.
+        const blackLeopardsIndex = teams.findIndex(
+            team => team.id === TEAM_ID
+        );
+
+        if (blackLeopardsIndex === -1) {
+            throw new Error("Блэк Леопардс отсутствует в заголовке матча");
+        }
+
+        // Опт2: в строке «Оптимальность» пять ячеек.
+        // Ячейки 1 и 4 (индексы) содержат Опт2 левой и правой команд.
+        // Ищем строку именно в таблице отчёта table.tobl.wst.
+        const optimizationRows = [
+            ...doc.querySelectorAll("table.tobl.wst tr")
+        ].filter(row => {
+            const cells = [...row.querySelectorAll(
+                ":scope > td, :scope > th"
+            )];
+
+            return (
+                cells.length === 5 &&
+                clean(cells[2]) === "Оптимальность"
+            );
+        });
+
+        if (optimizationRows.length !== 1) {
+            throw new Error(
+                `Ожидалась одна строка «Оптимальность» с 5 ячейками, найдено: ${optimizationRows.length}`
+            );
+        }
+
+        const optimizationCells = [
+            ...optimizationRows[0].querySelectorAll(
+                ":scope > td, :scope > th"
+            )
+        ];
+
+        const optimization2Cell =
+            optimizationCells[blackLeopardsIndex === 0 ? 1 : 4];
+
+        if (
+            optimization2Cell?.getAttribute("title") !==
+            OPTIMIZATION2_TITLE
+        ) {
+            throw new Error(
+                "Не удалось подтвердить ячейку Оптимальности 2 Блэк Леопардс"
+            );
+        }
+
+        const optimization2Text =
+            optimization2Cell.querySelector("i")?.innerText ||
+            clean(optimization2Cell);
+
+        const optimization2Match = optimization2Text.match(
+            /(\\d+(?:[.,]\\d+)?)\\s*%/
+        );
+
+        if (!optimization2Match) {
+            throw new Error(
+                `Не удалось извлечь процент Опт2: ${optimization2Text}`
+            );
+        }
+
+        const blackLeopardsOptimization2 = Number(
+            optimization2Match[1].replace(",", ".")
+        );
+
+        if (!Number.isFinite(blackLeopardsOptimization2)) {
+            throw new Error("Получено некорректное значение Опт2");
+        }
+
+        const blackLeopardsMotivation = classifyMotivation(
+            blackLeopardsOptimization2
+        );
+
         // Фактические стили
         const styleTable = [...doc.querySelectorAll("table.nol")]
             .find(table =>
@@ -373,6 +459,8 @@
             opponentName: match.opponentName,
             opponentId: match.opponentId,
             score: match.score,
+            blackLeopardsOptimization2,
+            blackLeopardsMotivation,
             teams: teamResults
         };
     }
@@ -389,8 +477,25 @@
     for (let i = 0; i < DATA.matches.length; i++) {
         const match = DATA.matches[i];
 
-        // Пропускаем уже успешно обработанные матчи
-        if (DATA.reports[match.matchId]) continue;
+        // Пропускаем только отчёты, в которых уже сохранён Опт2.
+        // Старые отчёты без этого поля будут загружены повторно.
+        const existingReport = DATA.reports[match.matchId];
+
+        if (
+            existingReport &&
+            Number.isFinite(existingReport.blackLeopardsOptimization2) &&
+            existingReport.blackLeopardsMotivation
+        ) {
+            continue;
+        }
+
+        // Удаляем прежнюю ошибку этого матча перед повторной попыткой.
+        DATA.errors = DATA.errors.filter(error =>
+            !(
+                error.stage === "report" &&
+                String(error.matchId) === String(match.matchId)
+            )
+        );
 
         try {
             const doc = await fetchDoc(match.url);
@@ -498,7 +603,15 @@
 
     const reports = Object.values(DATA.reports);
 
-    DATA.completed = reports.length === DATA.matches.length;
+    const optimization2Parsed = reports.filter(report =>
+        Number.isFinite(report.blackLeopardsOptimization2) &&
+        Boolean(report.blackLeopardsMotivation)
+    ).length;
+
+    DATA.completed =
+        reports.length === DATA.matches.length &&
+        optimization2Parsed === DATA.matches.length;
+
     DATA.finishedAt = new Date().toISOString();
 
     const teamReports = reports
@@ -517,6 +630,8 @@
         seasons: DATA.seasons.length,
         matchesFound: DATA.matches.length,
         reportsParsed: reports.length,
+        optimization2Parsed,
+        optimization2Missing: DATA.matches.length - optimization2Parsed,
         reportsMissing: DATA.matches.length - reports.length,
         errors: DATA.errors.length,
         completed: DATA.completed
@@ -547,5 +662,88 @@
 
     console.log("Полные данные доступны в:");
     console.log("window.VSOL_BLACK_LEOPARDS_HISTORY");
+
+    // ==================================================
+    // 7. ЭКСПОРТ КРАТКОГО РЕЗУЛЬТАТА В БУФЕР ОБМЕНА
+    // ==================================================
+
+    const exportPayload = {
+        teamId: TEAM_ID,
+        seasons: DATA.seasons,
+        matchesFound: DATA.matches.length,
+        reportsParsed: reports.length,
+        optimization2Parsed,
+        optimization2Missing: DATA.matches.length - optimization2Parsed,
+        completed: DATA.completed,
+        matches: reports.map(report => {
+            const blackLeopards = report.teams.find(
+                team => team.id === TEAM_ID
+            );
+
+            const opponent = report.teams.find(
+                team => team.id !== TEAM_ID
+            );
+
+            return {
+                matchId: report.matchId,
+                season: report.season,
+                day: report.day,
+                date: report.date,
+                tournament: report.tournament,
+                tour: report.tour,
+                opponentName: opponent?.name || report.opponentName,
+                opponentId: opponent?.id || report.opponentId,
+                blackLeopardsActualStyle: blackLeopards?.actualStyle || null,
+                opponentActualStyle: opponent?.actualStyle || null,
+                blackLeopardsOptimization2:
+                    report.blackLeopardsOptimization2 ?? null,
+                blackLeopardsMotivation:
+                    report.blackLeopardsMotivation || null
+            };
+        }),
+        errors: DATA.errors
+    };
+
+    const clipboardText = JSON.stringify(exportPayload, null, 2);
+
+    async function copyToClipboard(text) {
+        try {
+            await navigator.clipboard.writeText(text);
+            return "copied";
+        } catch (error) {
+            const textarea = document.createElement("textarea");
+            textarea.value = text;
+            textarea.style.position = "fixed";
+            textarea.style.opacity = "0";
+            document.body.appendChild(textarea);
+            textarea.select();
+
+            const copied = document.execCommand("copy");
+            textarea.remove();
+
+            if (!copied) {
+                throw new Error("Не удалось скопировать в буфер обмена");
+            }
+
+            return "copied_fallback";
+        }
+    }
+
+    try {
+        const copyStatus = await copyToClipboard(clipboardText);
+        console.log(
+            copyStatus === "copied"
+                ? "ИТОГОВЫЙ JSON СКОПИРОВАН В БУФЕР ОБМЕНА."
+                : "ИТОГОВЫЙ JSON СКОПИРОВАН РЕЗЕРВНЫМ СПОСОБОМ."
+        );
+        console.log(
+            `В буфер передано матчей: ${exportPayload.matches.length}; ` +
+            `Опт2 найдено: ${optimization2Parsed}; ` +
+            `ошибок: ${DATA.errors.length}`
+        );
+    } catch (error) {
+        console.error("Не удалось скопировать итоговый JSON:", error);
+        console.log("Итоговый JSON доступен в переменной exportPayload.");
+    }
 
 })();
