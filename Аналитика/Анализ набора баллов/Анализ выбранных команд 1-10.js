@@ -644,7 +644,7 @@
 
                 const teamNameMatch =
                     bodyText.match(/^(.{2,100}?)\s*\([^()]*,\s*[^()]+\)/) ||
-                    titleText.match(/^(.{2,100}?)\\s*\\([^()]*,\\s*[^()]+\\)/);
+                    titleText.match(/^(.{2,100}?)\s*\([^()]*,\s*[^()]+\)/);
 
                 const teamName = normalizeText(teamNameMatch?.[1] || `Команда ${id}`);
                 const countryName = countryFlag?.getAttribute("title") ||
@@ -1194,6 +1194,8 @@
             profiles.set(String(team.id), {
                 id: String(team.id),
                 name: team.name,
+                natId: team.natId,
+                country: team.country,
 
                 matches: 0,
                 plus: 0,
@@ -1559,6 +1561,8 @@
                 profiles.set(id, {
                     id,
                     name: team.name,
+                    natId: team.natId,
+                    country: team.country,
 
                     seasons: {},
 
@@ -1579,9 +1583,9 @@
 
             const profile = profiles.get(id);
 
-            if (!profile.name && team.name) {
-                profile.name = team.name;
-            }
+            if (!profile.name && team.name) profile.name = team.name;
+            if (!profile.natId && team.natId) profile.natId = team.natId;
+            if (!profile.country && team.country) profile.country = team.country;
 
             return profile;
         };
@@ -1693,6 +1697,8 @@
         const headers = [
             "ID команды",
             "Команда",
+            "Страна",
+            "ID страны",
             "Всего матчей"
         ];
 
@@ -1733,6 +1739,8 @@
         const row = [
             Number(profile.id),
             profile.name,
+            profile.country || "",
+            profile.natId || "",
             profile.matches
         ];
 
