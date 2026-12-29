@@ -244,9 +244,10 @@
             throw new Error("Блэк Леопардс отсутствует в заголовке матча");
         }
 
-        // Опт2: в строке «Оптимальность» пять ячеек.
-        // Ячейки 1 и 4 (индексы) содержат Опт2 левой и правой команд.
-        // Ищем строку именно в таблице отчёта table.tobl.wst.
+        // Опт2: поддерживаем две подтверждённые структуры строки.
+        // Обычная: 5 ячеек, где 2-я и 5-я содержат Опт2.
+        // Сокращённая: 3 ячейки с colspan=2 — в ней присутствует
+        // только Опт1, поэтому Опт2 корректно фиксируется как отсутствующий.
         const optimizationRows = [
             ...doc.querySelectorAll("table.tobl.wst tr")
         ].filter(row => {
@@ -255,14 +256,14 @@
             )];
 
             return (
-                cells.length === 5 &&
-                clean(cells[2]) === "Оптимальность"
+                (cells.length === 5 || cells.length === 3) &&
+                clean(cells[cells.length === 5 ? 2 : 1]) === "Оптимальность"
             );
         });
 
         if (optimizationRows.length !== 1) {
             throw new Error(
-                `Ожидалась одна строка «Оптимальность» с 5 ячейками, найдено: ${optimizationRows.length}`
+                `Ожидалась одна строка «Оптимальность» (3 или 5 ячеек), найдено: ${optimizationRows.length}`
             );
         }
 
@@ -272,43 +273,69 @@
             )
         ];
 
-        const optimization2Cell =
-            optimizationCells[blackLeopardsIndex === 0 ? 1 : 4];
+        let blackLeopardsOptimization2 = null;
+        let blackLeopardsMotivation = "Нет данных";
+        let blackLeopardsOptimization2Status = "unavailable";
+        let blackLeopardsOptimization2Reason =
+            "В отчёте отсутствует показатель Оптимальность 2";
 
-        if (
-            optimization2Cell?.getAttribute("title") !==
-            OPTIMIZATION2_TITLE
-        ) {
-            throw new Error(
-                "Не удалось подтвердить ячейку Оптимальности 2 Блэк Леопардс"
+        if (optimizationCells.length === 5) {
+            const optimization2Cell =
+                optimizationCells[blackLeopardsIndex === 0 ? 1 : 4];
+
+            if (
+                optimization2Cell?.getAttribute("title") !==
+                OPTIMIZATION2_TITLE
+            ) {
+                throw new Error(
+                    "Не удалось подтвердить ячейку Оптимальности 2 Блэк Леопардс"
+                );
+            }
+
+            const optimization2Text =
+                optimization2Cell.querySelector("i")?.innerText ||
+                clean(optimization2Cell);
+
+            const optimization2Match = optimization2Text.match(
+                /(\d+(?:[.,]\d+)?)\s*%/
             );
-        }
 
-        const optimization2Text =
-            optimization2Cell.querySelector("i")?.innerText ||
-            clean(optimization2Cell);
+            if (!optimization2Match) {
+                throw new Error(
+                    `Не удалось извлечь процент Опт2: ${optimization2Text}`
+                );
+            }
 
-        const optimization2Match = optimization2Text.match(
-            /(\d+(?:[.,]\d+)?)\s*%/
-        );
-
-        if (!optimization2Match) {
-            throw new Error(
-                `Не удалось извлечь процент Опт2: ${optimization2Text}`
+            blackLeopardsOptimization2 = Number(
+                optimization2Match[1].replace(",", ".")
             );
+
+            if (!Number.isFinite(blackLeopardsOptimization2)) {
+                throw new Error("Получено некорректное значение Опт2");
+            }
+
+            blackLeopardsMotivation = classifyMotivation(
+                blackLeopardsOptimization2
+            );
+            blackLeopardsOptimization2Status = "available";
+            blackLeopardsOptimization2Reason = null;
+        } else {
+            const leftOpt1 = optimizationCells[0];
+            const rightOpt1 = optimizationCells[2];
+
+            if (
+                !leftOpt1.hasAttribute("colspan") ||
+                leftOpt1.getAttribute("colspan") !== "2" ||
+                !rightOpt1.hasAttribute("colspan") ||
+                rightOpt1.getAttribute("colspan") !== "2" ||
+                leftOpt1.getAttribute("title") !== "Расстановка игроков по позициям" ||
+                rightOpt1.getAttribute("title") !== "Расстановка игроков по позициям"
+            ) {
+                throw new Error(
+                    "Обнаружена неизвестная трёхъячеечная структура строки «Оптимальность»"
+                );
+            }
         }
-
-        const blackLeopardsOptimization2 = Number(
-            optimization2Match[1].replace(",", ".")
-        );
-
-        if (!Number.isFinite(blackLeopardsOptimization2)) {
-            throw new Error("Получено некорректное значение Опт2");
-        }
-
-        const blackLeopardsMotivation = classifyMotivation(
-            blackLeopardsOptimization2
-        );
 
         // Фактические стили
         const styleTable = [...doc.querySelectorAll("table.nol")]
@@ -461,6 +488,8 @@
             score: match.score,
             blackLeopardsOptimization2,
             blackLeopardsMotivation,
+            blackLeopardsOptimization2Status,
+            blackLeopardsOptimization2Reason,
             teams: teamResults
         };
     }
@@ -477,14 +506,20 @@
     for (let i = 0; i < DATA.matches.length; i++) {
         const match = DATA.matches[i];
 
-        // Пропускаем только отчёты, в которых уже сохранён Опт2.
-        // Старые отчёты без этого поля будут загружены повторно.
+        // Пропускаем отчёты, где Опт2 либо успешно извлечён,
+        // либо подтверждённо отсутствует в сокращённой разметке.
+        // Старые отчёты с числовым Опт2 также остаются валидными.
         const existingReport = DATA.reports[match.matchId];
 
         if (
             existingReport &&
-            Number.isFinite(existingReport.blackLeopardsOptimization2) &&
-            existingReport.blackLeopardsMotivation
+            (
+                (
+                    Number.isFinite(existingReport.blackLeopardsOptimization2) &&
+                    existingReport.blackLeopardsMotivation
+                ) ||
+                existingReport.blackLeopardsOptimization2Status === "unavailable"
+            )
         ) {
             continue;
         }
@@ -608,9 +643,16 @@
         Boolean(report.blackLeopardsMotivation)
     ).length;
 
+    const optimization2Unavailable = reports.filter(report =>
+        report.blackLeopardsOptimization2Status === "unavailable"
+    ).length;
+
+    const optimization2Unclassified =
+        reports.length - optimization2Parsed - optimization2Unavailable;
+
     DATA.completed =
         reports.length === DATA.matches.length &&
-        optimization2Parsed === DATA.matches.length;
+        optimization2Unclassified === 0;
 
     DATA.finishedAt = new Date().toISOString();
 
@@ -631,6 +673,8 @@
         matchesFound: DATA.matches.length,
         reportsParsed: reports.length,
         optimization2Parsed,
+        optimization2Unavailable,
+        optimization2Unclassified,
         optimization2Missing: DATA.matches.length - optimization2Parsed,
         reportsMissing: DATA.matches.length - reports.length,
         errors: DATA.errors.length,
@@ -698,7 +742,15 @@
                 blackLeopardsOptimization2:
                     report.blackLeopardsOptimization2 ?? null,
                 blackLeopardsMotivation:
-                    report.blackLeopardsMotivation || null
+                    report.blackLeopardsMotivation || null,
+                blackLeopardsOptimization2Status:
+                    report.blackLeopardsOptimization2Status || (
+                        Number.isFinite(report.blackLeopardsOptimization2)
+                            ? "available"
+                            : "unknown"
+                    ),
+                blackLeopardsOptimization2Reason:
+                    report.blackLeopardsOptimization2Reason || null
             };
         }),
         errors: DATA.errors
