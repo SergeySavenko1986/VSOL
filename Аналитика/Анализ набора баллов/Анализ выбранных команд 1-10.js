@@ -10,6 +10,10 @@
     // Укажи ID одной или нескольких команд. Например: [267, 3258]
     const TEAM_IDS = [267];
 
+    // true — только проверить команды и их страны, не собирать матчи.
+    // После проверки переключи на false для полного анализа.
+    const COUNTRY_CHECK_ONLY = true;
+
     const SEASONS = [79];
 
     // Глобальный фильтр категорий: false полностью исключает матчи категории.
@@ -1912,6 +1916,22 @@
         const targetTeams = await collectTargetTeams();
 
         multiResult.targetTeams = targetTeams;
+
+        if (COUNTRY_CHECK_ONLY) {
+            multiResult.completed = true;
+            multiResult.countryCheckOnly = true;
+            multiResult.finishedAt = new Date().toISOString();
+
+            console.log("Проверка команд и национальностей завершена. Сбор матчей отключён.");
+            console.table(targetTeams.map(team => ({
+                id: team.id,
+                name: team.name,
+                country: team.country,
+                natId: team.natId
+            })));
+
+            return;
+        }
 
         // Обрабатываем сезоны строго последовательно.
         for (let i = 0; i < SEASONS.length; i++) {
