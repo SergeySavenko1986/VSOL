@@ -69,10 +69,16 @@
         pps: "ППС"
     };
 
-    const LOCAL_PLUS_HEADERS = {
-        localPlusU19: "Набор баллов местных U19",
-        localPlusU23: "Набор баллов местных U23",
-        localPlusOthers: "Набор баллов местных остальных"
+    const LOCAL_POINT_HEADERS = {
+        localPlusU19: "Плюсы местных U19",
+        localMinusU19: "Минусы местных U19",
+        localBalanceU19: "Баланс местных U19",
+        localPlusU23: "Плюсы местных U23",
+        localMinusU23: "Минусы местных U23",
+        localBalanceU23: "Баланс местных U23",
+        localPlusOthers: "Плюсы местных остальных",
+        localMinusOthers: "Минусы местных остальных",
+        localBalanceOthers: "Баланс местных остальных"
     };
 
     // =========================================================
@@ -213,8 +219,10 @@
         ps6: 0, ps7: 0, prs: 0, pps: 0
     });
 
-    const makeEmptyLocalPlus = () => ({
-        localPlusU19: 0, localPlusU23: 0, localPlusOthers: 0
+    const makeEmptyLocalPoints = () => ({
+        localPlusU19: 0, localMinusU19: 0, localBalanceU19: 0,
+        localPlusU23: 0, localMinusU23: 0, localBalanceU23: 0,
+        localPlusOthers: 0, localMinusOthers: 0, localBalanceOthers: 0
     });
 
     // =========================================================
@@ -488,10 +496,11 @@
         return fetchProfileNationality(playerId);
     };
 
-    const parseMatchLocalPlusPlayers = (doc,teamByName) => {
+    const parseMatchLocalPointPlayers = (doc,teamByName) => {
         const map=new Map();
         for(const table of doc.querySelectorAll("table")){
-            const rows=[...table.rows];if(rows.length<2)continue;
+            const rows=[...table.rows];
+            if(rows.length<2)continue;
             const h=[...rows[0].cells];
             if(h.length!==12||normalizeText(h[0]?.innerText)!=="Поз")continue;
             const teamName=normalizeText(h[1]?.innerText);
@@ -499,31 +508,34 @@
             if(!teamId)continue;
             if(!map.has(String(teamId)))map.set(String(teamId),[]);
             for(const row of rows.slice(1)){
-                const c=[...row.cells];if(c.length<12)continue;
-                if(!row.querySelector('img[src*="svg/up.svg"],img[title="Плюс балл силы"]'))continue;
-                const a=c[1]?.querySelector('a[href*="player.php?num="]');
+                const c=[...row.cells];
+                if(c.length<12)continue;
+                const pointCell=c[1];
+                const hasPlus=Boolean(pointCell?.querySelector('img[src*="svg/up.svg"],img[title="Плюс балл силы"]'));
+                const hasMinus=Boolean(pointCell?.querySelector('img[src*="svg/dn.svg"],img[title="Минус балл силы"]'));
+                if(!hasPlus&&!hasMinus)continue;
+                const a=pointCell?.querySelector('a[href*="player.php?num="]');
                 const id=a?getIdFromUrl(a.href,["num"]):null;
                 const age=toNumber(c[2]?.innerText);
                 if(id&&age!==null)map.get(String(teamId)).push({
-                    playerId:String(id),
-                    name:normalizeText(a.textContent),
-                    age
+                    playerId:String(id),name:normalizeText(a.textContent),age,
+                    change:hasPlus?1:-1
                 });
             }
         }
         return map;
     };
 
-    const enrichMatchLocalPlus = async (result,federationId,season) => {
+    const enrichMatchLocalPoints = async (result,federationId,season) => {
         const unique=new Map();
         for(const match of result.matches)for(const team of match.teams){
             if(!result.federationTeamIds.has(String(team.id)))continue;
-            for(const player of team.playerPluses||[]){
+            for(const player of team.playerChanges||[]){
                 const k=team.id+":"+player.playerId;
                 if(!unique.has(k))unique.set(k,{teamId:team.id,player});
             }
         }
-        console.log(`Сезон ${season}: национальность игроков с плюсами — ${unique.size}`);
+        console.log(`Сезон ${season}: национальность игроков с изменением баллов — ${unique.size}`);
         let i=0;
         for(const item of unique.values()){
             try{
@@ -533,22 +545,25 @@
                 item.player.nationalityError=String(e);
                 result.warnings.push({stage:"local_player_nationality",playerId:item.player.playerId,playerName:item.player.name,teamId:item.teamId,error:String(e)});
             }
-            i++;if(i%20===0||i===unique.size)console.log(`Национальности: ${i}/${unique.size}`);
+            i++;
+            if(i%20===0||i===unique.size)console.log(`Национальности: ${i}/${unique.size}`);
             if(i<unique.size)await sleep(REQUEST_DELAY);
         }
-        const byKey=unique;
         for(const match of result.matches)for(const team of match.teams){
             if(!result.federationTeamIds.has(String(team.id)))continue;
-            team.localPlus=makeEmptyLocalPlus();
-            for(const p of team.playerPluses||[]){
-                const data=byKey.get(team.id+":"+p.playerId)?.player||p;
+            team.localPoints=makeEmptyLocalPoints();
+            for(const p of team.playerChanges||[]){
+                const data=unique.get(team.id+":"+p.playerId)?.player||p;
                 if(Number(data.natId)!==Number(federationId))continue;
-                if(p.age<=19)team.localPlus.localPlusU19++;
-                else if(p.age<=23)team.localPlus.localPlusU23++;
-                else team.localPlus.localPlusOthers++;
+                const suffix=p.age<=19?"U19":p.age<=23?"U23":"Others";
+                if(p.change>0)team.localPoints[`localPlus${suffix}`]++;
+                else team.localPoints[`localMinus${suffix}`]++;
+            }
+            for(const suffix of ["U19","U23","Others"]){
+                team.localPoints[`localBalance${suffix}`]=team.localPoints[`localPlus${suffix}`]-team.localPoints[`localMinus${suffix}`];
             }
         }
-        result.diagnostics.localPlusPlayers=unique.size;
+        result.diagnostics.localChangePlayers=unique.size;
         result.diagnostics.localNationalityErrors=[...unique.values()].filter(x=>x.player.nationalityError).length;
     };
 
@@ -959,7 +974,7 @@
                     normalizeText(link.querySelector("b")?.textContent || link.textContent),
                     String(getIdFromUrl(link.href, ["num"]) || "")
                 ]).filter(([name,id]) => name && id));
-                const playerPlusesByTeam = parseMatchLocalPlusPlayers(doc, teamByName);
+                const playerChangesByTeam = parseMatchLocalPointPlayers(doc, teamByName);
 
                 for (const side of [1, 2]) {
                     const link = links[side - 1];
@@ -998,8 +1013,8 @@
                         ),
 
                         ...parseHandler(html, side),
-                        playerPluses: playerPlusesByTeam.get(String(teamId)) || [],
-                        localPlus: makeEmptyLocalPlus()
+                        playerChanges: playerChangesByTeam.get(String(teamId)) || [],
+                        localPoints: makeEmptyLocalPoints()
                     };
 
                     if (
@@ -1113,7 +1128,7 @@
             seasonResult.matches.length;
 
         seasonResult.federationTeamIds = new Set(federationTeams.map(t => String(t.id)));
-        await enrichMatchLocalPlus(seasonResult, FEDERATION_ID, season);
+        await enrichMatchLocalPoints(seasonResult, FEDERATION_ID, season);
 
         // =====================================================
         // ЭТАП 4. ПРОФИЛИ КОМАНД
@@ -1149,7 +1164,7 @@
 
                 factors: makeEmptyFactors(),
 
-                ...makeEmptyLocalPlus(),
+                ...makeEmptyLocalPoints(),
 
                 mvp: 0,
 
@@ -1196,8 +1211,8 @@
                 profile.plus += plus;
                 profile.minus += minus;
 
-                for (const key of Object.keys(LOCAL_PLUS_HEADERS)) {
-                    profile[key] += team.localPlus?.[key] || 0;
+                for (const key of Object.keys(LOCAL_POINT_HEADERS)) {
+                    profile[key] += team.localPoints?.[key] || 0;
                 }
 
                 // Показатели по категориям турниров.
@@ -1334,9 +1349,12 @@
 
             prs: 0,
             pps: 0,
-            localPlusU19: seasonResult.teamProfiles.reduce((n,t)=>n+(t.localPlusU19||0),0),
-            localPlusU23: seasonResult.teamProfiles.reduce((n,t)=>n+(t.localPlusU23||0),0),
-            localPlusOthers: seasonResult.teamProfiles.reduce((n,t)=>n+(t.localPlusOthers||0),0)
+            ...Object.fromEntries(
+                Object.keys(LOCAL_POINT_HEADERS).map(key => [
+                    key,
+                    seasonResult.teamProfiles.reduce((sum, team) => sum + (team[key] || 0), 0)
+                ])
+            )
         };
 
         const categorySummary = {};
@@ -1509,7 +1527,7 @@
 
                     factors: makeEmptyFactors(),
 
-                    ...makeEmptyLocalPlus(),
+                    ...makeEmptyLocalPoints(),
 
                     mvp: 0
                 });
@@ -1541,7 +1559,7 @@
                     balance: 0,
                     mvp: 0,
 
-                    ...makeEmptyLocalPlus(),
+                    ...makeEmptyLocalPoints(),
 
                     categories: Object.fromEntries(
                         CATEGORIES.map(category => [
@@ -1569,7 +1587,7 @@
                 seasonProfile.balance = team.balance;
                 seasonProfile.mvp = team.mvp;
 
-                for (const key of Object.keys(LOCAL_PLUS_HEADERS)) {
+                for (const key of Object.keys(LOCAL_POINT_HEADERS)) {
                     seasonProfile[key] = team[key] || 0;
                     profile[key] += team[key] || 0;
                 }
@@ -1646,7 +1664,7 @@
             "Баланс"
         );
 
-        for (const key of Object.keys(LOCAL_PLUS_HEADERS)) headers.push(LOCAL_PLUS_HEADERS[key]);
+        for (const key of Object.keys(LOCAL_POINT_HEADERS)) headers.push(LOCAL_POINT_HEADERS[key]);
 
         // Результаты по турнирам.
         for (const category of CATEGORIES) {
@@ -1686,7 +1704,7 @@
             profile.balance
         );
 
-        for (const key of Object.keys(LOCAL_PLUS_HEADERS)) row.push(profile[key] || 0);
+        for (const key of Object.keys(LOCAL_POINT_HEADERS)) row.push(profile[key] || 0);
 
         for (const category of CATEGORIES) {
             const stats = profile.categories[category];
@@ -1888,9 +1906,7 @@
             prs: 0,
             pps: 0,
 
-            localPlusU19: 0,
-            localPlusU23: 0,
-            localPlusOthers: 0,
+            ...makeEmptyLocalPoints(),
 
             factorEntries: 0,
 
@@ -1925,9 +1941,9 @@
 
             generalTotals.prs += team.factors.prs;
             generalTotals.pps += team.factors.pps;
-            generalTotals.localPlusU19 += team.localPlusU19 || 0;
-            generalTotals.localPlusU23 += team.localPlusU23 || 0;
-            generalTotals.localPlusOthers += team.localPlusOthers || 0;
+            for (const key of Object.keys(LOCAL_POINT_HEADERS)) {
+                generalTotals[key] += team[key] || 0;
+            }
         }
 
         generalTotals.balance =
