@@ -717,7 +717,10 @@
         matchesFound: DATA.matches.length,
         reportsParsed: reports.length,
         optimization2Parsed,
+        optimization2Unavailable,
+        optimization2Unclassified,
         optimization2Missing: DATA.matches.length - optimization2Parsed,
+        reportsMissing: DATA.matches.length - reports.length,
         completed: DATA.completed,
         matches: reports.map(report => {
             const blackLeopards = report.teams.find(
