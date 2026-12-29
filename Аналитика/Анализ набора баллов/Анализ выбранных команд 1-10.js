@@ -621,14 +621,18 @@
                         .map(match => match[1])
                 );
 
+                if (
+                    linkedIds.length === 1 &&
+                    flagIds.length === 1 &&
+                    Number(linkedIds[0]) !== Number(flagIds[0])
+                ) {
+                    throw new Error(
+                        `ID страны в ссылке и флаге не совпадают: ${linkedIds[0]} / ${flagIds[0]}`
+                    );
+                }
+
                 let natId = linkedIds.length === 1 ? Number(linkedIds[0]) : null;
                 if (!natId && flagIds.length === 1) natId = Number(flagIds[0]);
-
-                // Дополнительная попытка: данные клуба/страны могут присутствовать в JS-переменных.
-                if (!natId) {
-                    const embedded = html.match(/(?:nat_id|country_id|cntr_id)\s*[:=]\s*["']?(\d+)/i);
-                    if (embedded) natId = Number(embedded[1]);
-                }
 
                 if (!natId || !Number.isFinite(natId)) {
                     throw new Error(
